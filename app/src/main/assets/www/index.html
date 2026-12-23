@@ -1282,7 +1282,7 @@
 
     // 5 Home Bays evenly centered across 600px width
     const HOME_CENTERS = [60, 180, 300, 420, 540];
-    const HOME_BAY_W = 68;
+    const HOME_BAY_W = 58;
 
     const DIFF_CONFIG = {
       kid: {
@@ -1396,77 +1396,78 @@
       lanes = [];
 
       // --- RIVER LANES (Rows 1..5) ---
-      // Row 1 (Top River): Right-moving long/mossy logs (with occasional hollow gator-log on higher stages)
-      lanes.push(makeRiverLane(1, +1, 46 * stageMult, [
-        { kind: 'log', sprite: 'log_long', w: 124, h: 32, x: 30 },
-        { kind: 'log', sprite: 'log_mossy', w: 112, h: 35, x: 245 },
-        { kind: 'log', sprite: (stage >= cfg.swimGatorMinStage ? 'log_gator_r' : 'log_long'), w: 120, h: 34, x: 455, gatorTip: stage >= cfg.swimGatorMinStage ? 'right' : null }
+      // Fixed cycleW = 780 ensures exact spacing forever with zero wrap drift or overlap!
+      // Row 1 (Top River): Right-moving long/mossy logs (with hollow gator-log on higher stages)
+      lanes.push(makeRiverLane(1, +1, 46 * stageMult, 780, [
+        { kind: 'log', sprite: 'log_long', w: 124, h: 32, x: 60 },
+        { kind: 'log', sprite: 'log_mossy', w: 112, h: 35, x: 320 },
+        { kind: 'log', sprite: (stage >= cfg.swimGatorMinStage ? 'log_gator_r' : 'log_long'), w: 120, h: 34, x: 580, gatorTip: stage >= cfg.swimGatorMinStage ? 'right' : null }
       ]));
 
       // Row 2: Left-moving 2-turtle groups (one group dives!)
-      lanes.push(makeTurtleLane(2, -1, 52 * stageMult, 2, [70, 260, 450], [1]));
+      lanes.push(makeTurtleLane(2, -1, 52 * stageMult, 780, 2, [80, 340, 600], [1]));
 
       // Row 3: Right-moving long logs + Swimming Alligator on higher stages!
       const r3Items = [
-        { kind: 'log', sprite: 'log_long', w: 132, h: 32, x: 40 },
-        { kind: 'log', sprite: 'log_medium', w: 102, h: 34, x: 270 }
+        { kind: 'log', sprite: 'log_long', w: 132, h: 32, x: 70 },
+        { kind: 'log', sprite: 'log_medium', w: 102, h: 34, x: 330 }
       ];
       if (stage >= cfg.swimGatorMinStage) {
-        r3Items.push({ kind: 'gator', sprite: 'gator_r', w: 112, h: 36, x: 470, gatorTip: 'right' });
+        r3Items.push({ kind: 'gator', sprite: 'gator_r', w: 112, h: 36, x: 590, gatorTip: 'right' });
       } else {
-        r3Items.push({ kind: 'log', sprite: 'log_mossy', w: 110, h: 34, x: 470 });
+        r3Items.push({ kind: 'log', sprite: 'log_mossy', w: 110, h: 34, x: 590 });
       }
-      lanes.push(makeRiverLane(3, +1, 60 * stageMult, r3Items));
+      lanes.push(makeRiverLane(3, +1, 60 * stageMult, 780, r3Items));
 
-      // Row 4: Left-moving short & medium logs (+ river otter on higher stages!)
+      // Row 4: Left-moving short & medium logs (+ river otter safely between logs on higher stages!)
       const r4Items = [
-        { kind: 'log', sprite: 'log_medium', w: 98, h: 33, x: 30 },
-        { kind: 'log', sprite: 'log_short', w: 76, h: 31, x: 205 },
-        { kind: 'log', sprite: 'log_medium', w: 98, h: 33, x: 365 },
-        { kind: 'log', sprite: 'log_short', w: 76, h: 31, x: 530 }
+        { kind: 'log', sprite: 'log_medium', w: 98, h: 33, x: 40 },
+        { kind: 'log', sprite: 'log_short', w: 76, h: 31, x: 235 },
+        { kind: 'log', sprite: 'log_medium', w: 98, h: 33, x: 430 },
+        { kind: 'log', sprite: 'log_short', w: 76, h: 31, x: 625 }
       ];
       if (stage >= cfg.otterMinStage) {
-        r4Items.push({ kind: 'otter', sprite: 'otter_l', w: 78, h: 28, x: 130 });
+        r4Items.push({ kind: 'otter', sprite: 'otter_l', w: 76, h: 28, x: 140 });
       }
-      lanes.push(makeRiverLane(4, -1, 48 * stageMult, r4Items));
+      lanes.push(makeRiverLane(4, -1, 48 * stageMult, 780, r4Items));
 
       // Row 5 (Bottom River): Right-moving 3-turtle groups (1 group dives!)
-      lanes.push(makeTurtleLane(5, +1, 44 * stageMult, 3, [65, 290, 505], [2]));
+      lanes.push(makeTurtleLane(5, +1, 44 * stageMult, 780, 3, [90, 350, 610], [2]));
 
-      // --- HIGHWAY LANES (Rows 7..11) ---
-      // Row 7: Left-moving Semi & Log Trucks (fast-ish heavy express)
-      lanes.push(makeRoadLane(7, -1, 66 * stageMult, [
+      // --- HIGHWAY LANES (Rows 7..11, fixed cycleW = 760) ---
+      // Row 7: Left-moving Semi & Log Trucks
+      lanes.push(makeRoadLane(7, -1, 66 * stageMult, 760, [
         { sprite: 'semi_white_l', w: 86, h: 42, x: 70 },
-        { sprite: 'log_truck_l', w: 86, h: 42, x: 310 },
-        { sprite: 'semi_blue_l', w: 86, h: 42, x: 540 }
+        { sprite: 'log_truck_l', w: 86, h: 42, x: 323 },
+        { sprite: 'semi_blue_l', w: 86, h: 42, x: 576 }
       ]));
 
       // Row 8: Right-moving Sports Cars (fastest lane!)
-      lanes.push(makeRoadLane(8, +1, 96 * stageMult, [
-        { sprite: 'car_yellow_r', w: 56, h: 33, x: 90 },
-        { sprite: 'car_blue_r', w: 56, h: 32, x: 340 },
-        { sprite: 'car_yellow_r', w: 56, h: 33, x: 560 }
+      lanes.push(makeRoadLane(8, +1, 96 * stageMult, 760, [
+        { sprite: 'car_yellow_r', w: 56, h: 33, x: 80 },
+        { sprite: 'car_blue_r', w: 56, h: 32, x: 333 },
+        { sprite: 'car_yellow_r', w: 56, h: 33, x: 586 }
       ]));
 
       // Row 9: Left-moving Red Sedans & White Vans
-      lanes.push(makeRoadLane(9, -1, 62 * stageMult, [
+      lanes.push(makeRoadLane(9, -1, 62 * stageMult, 760, [
         { sprite: 'car_red_l', w: 56, h: 34, x: 50 },
-        { sprite: 'van_white_l', w: 56, h: 35, x: 245 },
-        { sprite: 'car_red_l', w: 56, h: 34, x: 445 }
+        { sprite: 'van_white_l', w: 56, h: 35, x: 303 },
+        { sprite: 'car_red_l', w: 56, h: 34, x: 556 }
       ]));
 
       // Row 10: Right-moving Bulldozers & Blue Semi
-      lanes.push(makeRoadLane(10, +1, 50 * stageMult, [
+      lanes.push(makeRoadLane(10, +1, 50 * stageMult, 760, [
         { sprite: 'bulldozer_r', w: 56, h: 36, x: 60 },
-        { sprite: 'semi_blue_r', w: 84, h: 42, x: 265 },
-        { sprite: 'bulldozer_r', w: 56, h: 36, x: 485 }
+        { sprite: 'semi_blue_r', w: 84, h: 42, x: 313 },
+        { sprite: 'bulldozer_r', w: 56, h: 36, x: 566 }
       ]));
 
       // Row 11 (Bottom Highway): Left-moving friendly commuter cars
-      lanes.push(makeRoadLane(11, -1, 54 * stageMult, [
-        { sprite: 'car_blue_l', w: 56, h: 32, x: 80 },
-        { sprite: 'car_yellow_l', w: 56, h: 33, x: 275 },
-        { sprite: 'van_white_l', w: 56, h: 35, x: 470 }
+      lanes.push(makeRoadLane(11, -1, 54 * stageMult, 760, [
+        { sprite: 'car_blue_l', w: 56, h: 32, x: 90 },
+        { sprite: 'car_yellow_l', w: 56, h: 33, x: 343 },
+        { sprite: 'van_white_l', w: 56, h: 35, x: 596 }
       ]));
 
       // Median Snake (Row 6) on qualifying stages
@@ -1476,8 +1477,8 @@
           y: rowCenterY(6),
           dir: 1,
           speed: 38 * stageMult,
-          w: 78,
-          h: 24
+          w: 90,
+          h: 23
         };
       } else {
         snake = null;
@@ -1488,19 +1489,21 @@
       maybeSpawnLadyFrog();
     }
 
-    function makeRiverLane(row, dir, speed, items) {
+    function makeRiverLane(row, dir, speed, cycleW, items) {
       return {
         type: 'river',
         row,
         dir,
         speed,
-        wrapPad: 150,
+        cycleW,
+        minX: -(cycleW - W) * 0.5,
+        maxX: W + (cycleW - W) * 0.5,
         items: items.map((it) => ({ ...it, divePhase: 0, dives: false }))
       };
     }
 
-    function makeTurtleLane(row, dir, speed, countPerGroup, xs, divingIndices) {
-      const tw = 38;
+    function makeTurtleLane(row, dir, speed, cycleW, countPerGroup, xs, divingIndices) {
+      const tw = 40;
       const gap = 3;
       const groupW = countPerGroup * tw + (countPerGroup - 1) * gap;
       const items = xs.map((x, idx) => ({
@@ -1509,7 +1512,7 @@
         tw,
         gap,
         w: groupW,
-        h: 32,
+        h: 29,
         x,
         dives: divingIndices.includes(idx),
         diveCycle: 6.2 + idx * 1.1,
@@ -1520,18 +1523,22 @@
         row,
         dir,
         speed,
-        wrapPad: 140,
+        cycleW,
+        minX: -(cycleW - W) * 0.5,
+        maxX: W + (cycleW - W) * 0.5,
         items
       };
     }
 
-    function makeRoadLane(row, dir, speed, items) {
+    function makeRoadLane(row, dir, speed, cycleW, items) {
       return {
         type: 'road',
         row,
         dir,
         speed,
-        wrapPad: 120,
+        cycleW,
+        minX: -(cycleW - W) * 0.5,
+        maxX: W + (cycleW - W) * 0.5,
         items: items.map((it) => ({ ...it, kind: 'vehicle' }))
       };
     }
@@ -1618,8 +1625,9 @@
             nearestBay = i;
           }
         }
-        // Generous landing snap for kids (within 36px of bay center)
-        if (nearestBay >= 0 && minDist <= 36) {
+        // Generous landing snap for kids
+        const snapRad = settings.diff === 'kid' ? 42 : (settings.diff === 'arcade' ? 34 : 28);
+        if (nearestBay >= 0 && minDist <= snapRad) {
           targetX = HOME_CENTERS[nearestBay];
         }
       }
@@ -1902,15 +1910,15 @@
         if (pp.life <= 0) popups.splice(i, 1);
       }
 
-      // Move all lanes continuously so the world stays alive
+      // Move all lanes continuously with fixed cycleW so spacing never drifts!
       for (const lane of lanes) {
         const vx = lane.dir * lane.speed * dt;
         for (const item of lane.items) {
           item.x += vx;
-          if (lane.dir > 0 && item.x - item.w * 0.5 > W + lane.wrapPad) {
-            item.x = -item.w * 0.5 - lane.wrapPad * 0.4;
-          } else if (lane.dir < 0 && item.x + item.w * 0.5 < -lane.wrapPad) {
-            item.x = W + item.w * 0.5 + lane.wrapPad * 0.4;
+          if (lane.dir > 0 && item.x > lane.maxX) {
+            item.x -= lane.cycleW;
+          } else if (lane.dir < 0 && item.x < lane.minX) {
+            item.x += lane.cycleW;
           }
           if (item.kind === 'turtle' && item.dives) {
             item.diveTimer += dt;
