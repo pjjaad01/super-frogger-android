@@ -1,0 +1,2886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Super Frogger 16</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07160f;
+      color: #f0fdf4;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    .pixel-art {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* ================= SCREENS ================= */
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* ================= SPLASH / TITLE SCREEN (LANDSCAPE) ================= */
+    #screenSplash {
+      background:
+        radial-gradient(circle at 26% 32%, rgba(34, 197, 94, 0.22), transparent 52%),
+        radial-gradient(circle at 78% 72%, rgba(56, 189, 248, 0.2), transparent 50%),
+        linear-gradient(180deg, #061c14 0%, #0a291e 48%, #071b24 100%);
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      align-items: center;
+      justify-content: center;
+      gap: clamp(12px, 2.2vw, 24px);
+    }
+
+    .splash-left {
+      flex: 1.15;
+      height: 100%;
+      max-height: 410px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(6, 20, 15, 0.78);
+      border: 3px solid #22c55e;
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(34, 197, 94, 0.14);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .title-logo-wrap {
+      text-align: center;
+      z-index: 2;
+    }
+
+    .title-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 2.5px;
+      color: #fef08a;
+      background: #14532d;
+      border: 1px solid #4ade80;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .title-main {
+      font-family: Impact, 'Arial Black', sans-serif;
+      font-size: clamp(26px, 4.8vw, 46px);
+      letter-spacing: 2px;
+      line-height: 0.96;
+      color: #86efac;
+      text-shadow:
+        0 3px 0 #14532d,
+        0 6px 0 #052e16,
+        0 0 18px rgba(74, 222, 128, 0.45);
+    }
+
+    .title-main span {
+      color: #fde047;
+      text-shadow:
+        0 3px 0 #a16207,
+        0 6px 0 #422006,
+        0 0 16px rgba(250, 204, 21, 0.55);
+    }
+
+    #previewCanvas {
+      width: 100%;
+      height: clamp(120px, 42vh, 210px);
+      border-radius: 10px;
+      border: 2px solid #166534;
+      background: #1e3a5f;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .splash-hi-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #bbf7d0;
+      padding: 0 4px;
+    }
+
+    .splash-hi-row .gold {
+      color: #fde047;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+    }
+
+    .splash-right {
+      flex: 0.95;
+      height: 100%;
+      max-height: 410px;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: rgba(8, 24, 18, 0.92);
+      border: 3px solid #38bdf8;
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .setup-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .setup-label {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 1.6px;
+      color: #7dd3fc;
+      text-transform: uppercase;
+    }
+
+    .seg-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      border: 2px solid #1e40af;
+      background: #0c1f33;
+      color: #cbd5e1;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 7px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.08s ease;
+    }
+
+    .seg-btn small {
+      display: block;
+      font-size: 9px;
+      font-weight: 600;
+      opacity: 0.8;
+      margin-top: 1px;
+    }
+
+    .seg-btn.selected {
+      background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+      border-color: #86efac;
+      color: #ffffff;
+      box-shadow: 0 3px 0 #052e16;
+    }
+
+    .seg-btn:active {
+      transform: translateY(2px);
+    }
+
+    .toggle-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-toggle {
+      flex: 1;
+      background: #0f2920;
+      border: 2px solid #15803d;
+      color: #dcfce7;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 7px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .mini-toggle.off {
+      background: #1e293b;
+      border-color: #475569;
+      color: #94a3b8;
+    }
+
+    .play-btn {
+      width: 100%;
+      border: 3px solid #fef08a;
+      background: linear-gradient(180deg, #22c55e 0%, #16a34a 55%, #15803d 100%);
+      color: #ffffff;
+      font-family: Impact, 'Arial Black', sans-serif;
+      font-size: clamp(20px, 3.2vw, 26px);
+      letter-spacing: 2px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      text-shadow: 0 2px 0 #052e16;
+      box-shadow: 0 5px 0 #052e16, 0 8px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.08s ease;
+    }
+
+    .play-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #052e16;
+    }
+
+    .splash-tip {
+      font-size: 10px;
+      color: #94a3b8;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    /* ================= GAME SCREEN (LANDSCAPE 3-COLUMN CABINET) ================= */
+    #screenGame {
+      flex-direction: row;
+      align-items: stretch;
+      justify-content: space-between;
+      background:
+        radial-gradient(circle at 50% 50%, #0c2419 0%, #05110b 100%);
+      padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+      gap: 6px;
+    }
+
+    #screenGame.dpad-left {
+      flex-direction: row-reverse;
+    }
+
+    /* LEFT / HUD DECK */
+    .hud-deck {
+      width: clamp(134px, 19.5vw, 198px);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(180deg, #0b2218 0%, #071610 100%);
+      border: 2px solid #166534;
+      border-radius: 12px;
+      padding: 7px 8px;
+      box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.55);
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #14532d;
+      padding-bottom: 4px;
+    }
+
+    .hud-brand-title {
+      font-family: Impact, 'Arial Black', sans-serif;
+      font-size: 14px;
+      letter-spacing: 1px;
+      color: #86efac;
+    }
+
+    .hud-brand-title span {
+      color: #fde047;
+    }
+
+    .player-pill {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #16a34a;
+      color: #fff;
+      letter-spacing: 0.6px;
+    }
+
+    .player-pill.p2 {
+      background: #db2777;
+    }
+
+    .stat-card {
+      background: #04100b;
+      border: 1.5px solid #15803d;
+      border-radius: 8px;
+      padding: 4px 7px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .stat-lbl {
+      font-size: 9px;
+      font-weight: 800;
+      color: #86efac;
+      letter-spacing: 1px;
+    }
+
+    .stat-val {
+      font-family: 'Courier New', monospace;
+      font-size: clamp(15px, 2.2vw, 19px);
+      font-weight: 900;
+      color: #fde047;
+      letter-spacing: 0.8px;
+    }
+
+    .stat-val.hi {
+      font-size: 13px;
+      color: #38bdf8;
+    }
+
+    .stage-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stage-pill {
+      flex: 1;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 900;
+      background: #14532d;
+      color: #fef08a;
+      border: 1px solid #4ade80;
+      border-radius: 6px;
+      padding: 3px 4px;
+    }
+
+    .diff-pill {
+      font-size: 9px;
+      font-weight: 900;
+      background: #0c4a6e;
+      color: #bae6fd;
+      border: 1px solid #38bdf8;
+      border-radius: 6px;
+      padding: 3px 6px;
+    }
+
+    .lives-box {
+      background: #04100b;
+      border: 1.5px solid #15803d;
+      border-radius: 8px;
+      padding: 4px 6px;
+    }
+
+    .lives-icons {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 3px;
+      min-height: 22px;
+      margin-top: 2px;
+    }
+
+    .lives-icons img {
+      width: 22px;
+      height: 19px;
+      image-rendering: pixelated;
+    }
+
+    .time-box {
+      background: #04100b;
+      border: 1.5px solid #15803d;
+      border-radius: 8px;
+      padding: 4px 6px;
+    }
+
+    .time-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+
+    .time-sec {
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      font-weight: 900;
+      color: #fef08a;
+    }
+
+    .time-track {
+      width: 100%;
+      height: 11px;
+      background: #1e293b;
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+
+    .time-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22c55e, #86efac);
+      transition: width 0.1s linear;
+    }
+
+    .time-fill.warn {
+      background: linear-gradient(90deg, #f59e0b, #fde047);
+    }
+
+    .time-fill.danger {
+      background: linear-gradient(90deg, #dc2626, #f87171);
+      animation: pulseRed 0.35s infinite alternate;
+    }
+
+    @keyframes pulseRed {
+      from { opacity: 1; }
+      to { opacity: 0.45; }
+    }
+
+    .passenger-pill {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      background: linear-gradient(90deg, #9d174d, #db2777);
+      border: 1.5px solid #fbcfe8;
+      border-radius: 8px;
+      padding: 3px 6px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #fff;
+      animation: pulseRed 0.6s infinite alternate;
+    }
+
+    .passenger-pill.active {
+      display: flex;
+    }
+
+    .passenger-pill img {
+      width: 18px;
+      height: 18px;
+      image-rendering: pixelated;
+    }
+
+    .hud-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .hud-btn {
+      background: #123325;
+      border: 1.5px solid #22c55e;
+      color: #dcfce7;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 6px 4px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .hud-btn:active {
+      transform: translateY(1px);
+      background: #166534;
+    }
+
+    .hud-btn.muted {
+      background: #1e293b;
+      border-color: #64748b;
+      color: #94a3b8;
+    }
+
+    /* CENTER PLAYFIELD STAGE */
+    .stage-wrap {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #gameCanvas {
+      display: block;
+      border: 3px solid #22c55e;
+      border-radius: 10px;
+      background: #142b1c;
+      box-shadow: 0 0 26px rgba(0, 0, 0, 0.7), 0 0 0 1px #052e16;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* RIGHT / D-PAD CONTROLLER DECK */
+    .ctrl-deck {
+      width: clamp(148px, 23vw, 224px);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(180deg, #0b2218 0%, #071610 100%);
+      border: 2px solid #166534;
+      border-radius: 12px;
+      padding: 8px 6px;
+      box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.55);
+    }
+
+    .ctrl-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9px;
+      font-weight: 900;
+      color: #86efac;
+      letter-spacing: 1.2px;
+      padding: 0 4px;
+    }
+
+    .homes-mini {
+      display: flex;
+      gap: 3px;
+      align-items: center;
+    }
+
+    .home-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #0f2920;
+      border: 1.5px solid #22c55e;
+    }
+
+    .home-dot.filled {
+      background: #4ade80;
+      box-shadow: 0 0 6px #4ade80;
+    }
+
+    .dpad-wrap {
+      position: relative;
+      width: clamp(134px, 21vw, 198px);
+      height: clamp(134px, 21vw, 198px);
+      max-height: 62vh;
+      max-width: 62vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: 1fr 1fr 1fr;
+      gap: 5px;
+      padding: 4px;
+      background: radial-gradient(circle, rgba(34, 197, 94, 0.14) 0%, rgba(4, 16, 11, 0.85) 72%);
+      border-radius: 50%;
+      border: 2px solid #14532d;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.65);
+    }
+
+    .dpad-btn {
+      border: 2.5px solid #4ade80;
+      background: linear-gradient(180deg, #16a34a 0%, #15803d 65%, #14532d 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(20px, 3.2vw, 28px);
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #052e16, 0 5px 10px rgba(0, 0, 0, 0.45);
+      text-shadow: 0 2px 0 #052e16;
+      transition: transform 0.05s ease, background 0.05s ease;
+      padding: 0;
+    }
+
+    .dpad-btn.pressed,
+    .dpad-btn:active {
+      transform: translateY(3px) scale(0.95);
+      background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+      border-color: #fef9c3;
+      color: #052e16;
+      text-shadow: none;
+      box-shadow: 0 1px 0 #713f12, 0 0 14px rgba(250, 204, 21, 0.7);
+    }
+
+    .dpad-up    { grid-column: 2; grid-row: 1; }
+    .dpad-left  { grid-column: 1; grid-row: 2; }
+    .dpad-center {
+      grid-column: 2;
+      grid-row: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #071b13;
+      border-radius: 50%;
+      border: 2px solid #14532d;
+    }
+    .dpad-center img {
+      width: 72%;
+      height: 72%;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+    .dpad-right { grid-column: 3; grid-row: 2; }
+    .dpad-down  { grid-column: 2; grid-row: 3; }
+
+    .ctrl-footer {
+      width: 100%;
+      text-align: center;
+      font-size: 9px;
+      font-weight: 700;
+      color: #86efac;
+      opacity: 0.85;
+      line-height: 1.25;
+    }
+
+    /* ================= OVERLAYS / MODALS ================= */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 12, 8, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      backdrop-filter: blur(2px);
+    }
+
+    .overlay.show {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(410px, 86vw);
+      background: linear-gradient(180deg, #0b291d 0%, #061811 100%);
+      border: 3px solid #4ade80;
+      border-radius: 16px;
+      padding: 18px 20px;
+      text-align: center;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-title {
+      font-family: Impact, 'Arial Black', sans-serif;
+      font-size: 28px;
+      letter-spacing: 1.5px;
+      color: #fde047;
+      text-shadow: 0 3px 0 #713f12;
+      margin-bottom: 6px;
+    }
+
+    .modal-sub {
+      font-size: 13px;
+      font-weight: 700;
+      color: #dcfce7;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .modal-scores {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-score-pill {
+      flex: 1;
+      background: #04100b;
+      border: 1.5px solid #16a34a;
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .modal-score-pill.p2 {
+      border-color: #f472b6;
+    }
+
+    .modal-score-pill .lbl {
+      font-size: 10px;
+      font-weight: 800;
+      color: #86efac;
+    }
+
+    .modal-score-pill.p2 .lbl {
+      color: #fbcfe8;
+    }
+
+    .modal-score-pill .num {
+      font-family: 'Courier New', monospace;
+      font-size: 22px;
+      font-weight: 900;
+      color: #fde047;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      flex: 1;
+      border: 2.5px solid #86efac;
+      background: linear-gradient(180deg, #22c55e, #15803d);
+      color: #fff;
+      font-weight: 900;
+      font-size: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #052e16;
+    }
+
+    .modal-btn.secondary {
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      border-color: #64748b;
+      box-shadow: 0 4px 0 #020617;
+    }
+
+    .modal-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* Quick Stage / Turn Toast */
+    .stage-banner {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0.85);
+      background: rgba(5, 22, 14, 0.94);
+      border: 3px solid #fde047;
+      border-radius: 14px;
+      padding: 10px 22px;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 20;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+    }
+
+    .stage-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .stage-banner .big {
+      font-family: Impact, 'Arial Black', sans-serif;
+      font-size: clamp(22px, 3.6vw, 32px);
+      color: #fde047;
+      letter-spacing: 1.5px;
+      text-shadow: 0 3px 0 #713f12;
+    }
+
+    .stage-banner .small {
+      font-size: 12px;
+      font-weight: 800;
+      color: #86efac;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== SPLASH / TITLE SCREEN ==================== -->
+  <div id="screenSplash" class="screen active">
+    <div class="splash-left">
+      <div class="title-logo-wrap">
+        <div class="title-badge">16-BIT ARCADE EDITION</div>
+        <div class="title-main">SUPER <span>FROGGER</span> 16</div>
+      </div>
+      <canvas id="previewCanvas" class="pixel-art" width="380" height="176"></canvas>
+      <div class="splash-hi-row">
+        <span>HOP HOME ACROSS HIGHWAY &amp; RIVER!</span>
+        <span>HI-SCORE: <span id="splashHiScore" class="gold">00000</span></span>
+      </div>
+    </div>
+
+    <div class="splash-right">
+      <div class="setup-group">
+        <div class="setup-label">Players</div>
+        <div class="seg-row" id="playersSeg">
+          <button class="seg-btn selected" data-players="1">1 PLAYER<small>Solo Adventure</small></button>
+          <button class="seg-btn" data-players="2">2 PLAYERS<small>Pass &amp; Play</small></button>
+        </div>
+      </div>
+
+      <div class="setup-group">
+        <div class="setup-label">Difficulty</div>
+        <div class="seg-row" id="diffSeg">
+          <button class="seg-btn selected" data-diff="kid">KID MODE<small>5 Lives · Gentle</small></button>
+          <button class="seg-btn" data-diff="arcade">ARCADE<small>3 Lives · Classic</small></button>
+          <button class="seg-btn" data-diff="turbo">TURBO<small>3 Lives · Fast!</small></button>
+        </div>
+      </div>
+
+      <div class="setup-group">
+        <div class="setup-label">Audio &amp; Controls</div>
+        <div class="toggle-row">
+          <button class="mini-toggle" id="splashSfxBtn">SFX: ON</button>
+          <button class="mini-toggle" id="splashMusicBtn">MUSIC: ON</button>
+          <button class="mini-toggle" id="splashPadBtn">PAD: RIGHT</button>
+        </div>
+      </div>
+
+      <button class="play-btn" id="btnStartGame">HOP IN &amp; PLAY!</button>
+      <div class="splash-tip">Use the big D-Pad OR swipe anywhere on the screen to hop! Catch Flies &amp; Pink Lady Frogs for +200 bonus!</div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME SCREEN (LANDSCAPE) ==================== -->
+  <div id="screenGame" class="screen">
+    <!-- HUD DECK -->
+    <aside class="hud-deck">
+      <div class="hud-brand">
+        <div class="hud-brand-title">FROGGER <span>16</span></div>
+        <div id="hudPlayerPill" class="player-pill">P1</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-row">
+          <span class="stat-lbl">SCORE</span>
+          <span id="hudScore" class="stat-val">00000</span>
+        </div>
+        <div class="stat-row" style="margin-top: 2px;">
+          <span class="stat-lbl">BEST</span>
+          <span id="hudHiScore" class="stat-val hi">00000</span>
+        </div>
+      </div>
+
+      <div class="stage-row">
+        <div id="hudStage" class="stage-pill">STAGE 1</div>
+        <div id="hudDiff" class="diff-pill">KID</div>
+      </div>
+
+      <div class="lives-box">
+        <div class="stat-lbl">LIVES</div>
+        <div id="hudLives" class="lives-icons"></div>
+      </div>
+
+      <div class="time-box">
+        <div class="time-head">
+          <span class="stat-lbl">TIME</span>
+          <span id="hudTimeSec" class="time-sec">60s</span>
+        </div>
+        <div class="time-track">
+          <div id="hudTimeFill" class="time-fill"></div>
+        </div>
+      </div>
+
+      <div id="hudPassenger" class="passenger-pill">
+        <img src="sprites/lady_up.png" alt="Lady Frog" />
+        <span>+200 PASSENGER!</span>
+      </div>
+
+      <div class="hud-btns">
+        <button class="hud-btn" id="btnHudSfx">SFX ON</button>
+        <button class="hud-btn" id="btnHudMusic">BGM ON</button>
+        <button class="hud-btn" id="btnHudSwap">SWAP PAD</button>
+        <button class="hud-btn" id="btnHudPause">PAUSE</button>
+      </div>
+    </aside>
+
+    <!-- CENTER PLAYFIELD -->
+    <main class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas" class="pixel-art" width="600" height="520"></canvas>
+      <div id="stageBanner" class="stage-banner">
+        <div id="bannerBig" class="big">STAGE 1</div>
+        <div id="bannerSmall" class="small">GET ALL 5 FROGS HOME!</div>
+      </div>
+    </main>
+
+    <!-- D-PAD CONTROLLER DECK -->
+    <aside class="ctrl-deck">
+      <div class="ctrl-header">
+        <span>HOMES</span>
+        <div id="hudHomeDots" class="homes-mini">
+          <div class="home-dot"></div>
+          <div class="home-dot"></div>
+          <div class="home-dot"></div>
+          <div class="home-dot"></div>
+          <div class="home-dot"></div>
+        </div>
+      </div>
+
+      <div class="dpad-wrap" id="dpadWrap">
+        <button class="dpad-btn dpad-up"    data-dir="up"    aria-label="Hop Up">&#9650;</button>
+        <button class="dpad-btn dpad-left"  data-dir="left"  aria-label="Hop Left">&#9664;</button>
+        <div class="dpad-center">
+          <img src="sprites/hud_frog.png" alt="Frog" />
+        </div>
+        <button class="dpad-btn dpad-right" data-dir="right" aria-label="Hop Right">&#9654;</button>
+        <button class="dpad-btn dpad-down"  data-dir="down"  aria-label="Hop Down">&#9660;</button>
+      </div>
+
+      <div class="ctrl-footer">TAP D-PAD OR SWIPE BOARD</div>
+    </aside>
+  </div>
+
+  <!-- ==================== MODAL OVERLAY (PAUSE / HANDOFF / GAME OVER) ==================== -->
+  <div id="modalOverlay" class="overlay">
+    <div class="modal-card">
+      <div id="modalTitle" class="modal-title">PAUSED</div>
+      <div id="modalSub" class="modal-sub">Take a breather!</div>
+      <div id="modalScores" class="modal-scores" style="display:none;"></div>
+      <div class="modal-actions">
+        <button id="modalPrimaryBtn" class="modal-btn">RESUME</button>
+        <button id="modalSecondaryBtn" class="modal-btn secondary">TITLE MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. HAPTICS BRIDGE (ANDROID NATIVE VIBRATION + SAFE WEB FALLBACK)
+       ========================================================================= */
+    function vibrate(ms) {
+      try {
+        if (window.AndroidHaptics && typeof window.AndroidHaptics.vibrate === 'function') {
+          window.AndroidHaptics.vibrate(ms);
+        } else if (navigator.vibrate) {
+          navigator.vibrate(ms);
+        }
+      } catch (_) {}
+    }
+
+    /* =========================================================================
+       2. 16-BIT CHIPTUNE AUDIO SYNTHESIZER (WEB AUDIO API)
+       ========================================================================= */
+    class RetroAudio16 {
+      constructor() {
+        this.ctx = null;
+        this.sfxEnabled = true;
+        this.musicEnabled = true;
+        this.bgmTimer = null;
+        this.bgmStep = 0;
+        this.bgmPlaying = false;
+        this.bgmFast = false;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      tone(type, freqStart, freqEnd, duration, gainPeak = 0.14, delay = 0) {
+        if (!this.sfxEnabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(Math.max(40, freqStart), now);
+        if (freqEnd && freqEnd !== freqStart) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+        }
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(gainPeak, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      noise(duration, filterFreq, gainPeak = 0.18, delay = 0) {
+        if (!this.sfxEnabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const len = Math.floor(this.ctx.sampleRate * duration);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(filterFreq, now);
+        filter.Q.setValueAtTime(1.1, now);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(gainPeak, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(now);
+      }
+
+      playHop() {
+        // Classic 16-bit bouncy frog ribbit-boing!
+        this.tone('square', 230, 520, 0.065, 0.11, 0);
+        this.tone('triangle', 340, 680, 0.075, 0.12, 0.015);
+      }
+
+      playSplash() {
+        // Crisp 16-bit water splash + sinking bubbles
+        this.noise(0.32, 950, 0.22, 0);
+        this.noise(0.24, 520, 0.16, 0.08);
+        this.tone('sine', 520, 170, 0.12, 0.13, 0.04);
+        this.tone('sine', 410, 130, 0.13, 0.11, 0.13);
+        this.tone('sine', 300, 110, 0.14, 0.09, 0.22);
+      }
+
+      playSquish() {
+        // Classic arcade car honk + splat crunch
+        this.tone('sawtooth', 440, 415, 0.08, 0.10, 0);
+        this.tone('sawtooth', 330, 310, 0.08, 0.08, 0);
+        this.tone('sawtooth', 260, 62, 0.28, 0.17, 0.05);
+        this.tone('square', 190, 55, 0.25, 0.12, 0.08);
+        this.noise(0.22, 400, 0.16, 0.06);
+      }
+
+      playGatorSnap() {
+        this.noise(0.12, 1600, 0.24, 0);
+        this.tone('sawtooth', 210, 70, 0.20, 0.18, 0.02);
+        this.tone('square', 150, 55, 0.18, 0.13, 0.08);
+      }
+
+      playBonus() {
+        const notes = [659.25, 880, 1174.66, 1567.98];
+        notes.forEach((n, i) => {
+          this.tone('square', n, n * 1.02, 0.085, 0.11, i * 0.055);
+          this.tone('triangle', n / 2, n / 2, 0.09, 0.09, i * 0.055);
+        });
+      }
+
+      playLadyPickup() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+        notes.forEach((n, i) => {
+          this.tone('triangle', n, n, 0.09, 0.14, i * 0.055);
+          this.tone('square', n * 0.5, n * 0.5, 0.08, 0.06, i * 0.055);
+        });
+      }
+
+      playHome() {
+        const mel = [
+          [523.25, 0.09, 0.00],
+          [659.25, 0.09, 0.09],
+          [783.99, 0.09, 0.18],
+          [1046.5, 0.18, 0.27],
+          [783.99, 0.09, 0.45],
+          [1046.5, 0.28, 0.54]
+        ];
+        mel.forEach(([f, d, t]) => {
+          this.tone('square', f, f, d, 0.11, t);
+          this.tone('triangle', f * 0.5, f * 0.5, d, 0.10, t);
+        });
+      }
+
+      playStageClear() {
+        const mel = [
+          [523.25, 0.11, 0.00], [659.25, 0.11, 0.11], [783.99, 0.11, 0.22],
+          [1046.5, 0.20, 0.33], [880.00, 0.11, 0.55], [987.77, 0.11, 0.66],
+          [1046.5, 0.14, 0.77], [1318.5, 0.36, 0.92]
+        ];
+        mel.forEach(([f, d, t]) => {
+          this.tone('square', f, f, d, 0.11, t);
+          this.tone('triangle', f * 0.5, f * 0.5, d, 0.11, t);
+        });
+      }
+
+      playExtraLife() {
+        const notes = [659.25, 783.99, 1318.5, 1046.5, 1174.66, 1567.98];
+        notes.forEach((n, i) => this.tone('square', n, n, 0.09, 0.11, i * 0.075));
+      }
+
+      playTimeWarn() {
+        this.tone('square', 920, 880, 0.06, 0.09, 0);
+      }
+
+      playGameOver() {
+        const mel = [
+          [493.88, 0.18, 0.00],
+          [466.16, 0.18, 0.19],
+          [440.00, 0.18, 0.38],
+          [392.00, 0.42, 0.57]
+        ];
+        mel.forEach(([f, d, t]) => {
+          this.tone('sawtooth', f, f * 0.96, d, 0.10, t);
+          this.tone('triangle', f * 0.5, f * 0.48, d, 0.11, t);
+        });
+      }
+
+      playButton() {
+        this.tone('square', 520, 740, 0.05, 0.08, 0);
+      }
+
+      startBgm() {
+        this.bgmPlaying = true;
+        if (this.bgmTimer) return;
+        this._scheduleBgmTick();
+      }
+
+      stopBgm() {
+        this.bgmPlaying = false;
+        if (this.bgmTimer) {
+          clearTimeout(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+
+      _scheduleBgmTick() {
+        if (!this.bgmPlaying) {
+          this.bgmTimer = null;
+          return;
+        }
+        const stepMs = this.bgmFast ? 142 : 178;
+        if (this.musicEnabled && this.ctx && this.ctx.state === 'running') {
+          this._playBgmStep(this.bgmStep);
+        }
+        this.bgmStep = (this.bgmStep + 1) % 32;
+        this.bgmTimer = setTimeout(() => this._scheduleBgmTick(), stepMs);
+      }
+
+      _playBgmStep(step) {
+        // Cheerful original 16-bit Frogger-style arcade chiptune loop (C major / G major bounce)
+        const lead = [
+          523.25, 0, 659.25, 783.99, 659.25, 0, 523.25, 587.33,
+          659.25, 0, 783.99, 880.00, 783.99, 0, 659.25, 0,
+          698.46, 0, 880.00, 783.99, 659.25, 0, 523.25, 587.33,
+          659.25, 587.33, 523.25, 440.00, 523.25, 0, 0, 0
+        ];
+        const bass = [
+          130.81, 196.00, 130.81, 196.00, 130.81, 196.00, 146.83, 196.00,
+          164.81, 196.00, 130.81, 196.00, 146.83, 196.00, 130.81, 164.81,
+          174.61, 220.00, 174.61, 220.00, 130.81, 196.00, 130.81, 196.00,
+          146.83, 196.00, 196.00, 146.83, 130.81, 196.00, 130.81, 0
+        ];
+        const now = this.ctx.currentTime;
+        const lNote = lead[step];
+        const bNote = bass[step];
+
+        if (lNote > 0) {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(lNote, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.032, now + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        }
+
+        if (bNote > 0) {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(bNote, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.05, now + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        }
+      }
+    }
+
+    const audio = new RetroAudio16();
+
+    /* =========================================================================
+       3. 16-BIT TRANSPARENT SPRITE LOADER (ALL 75 SLICED TRANSPARENT PNGS)
+       ========================================================================= */
+    const SPRITE_NAMES = [
+      'frog_up_1', 'frog_up_2', 'frog_up_hop1', 'frog_up_hop2',
+      'frog_down_1', 'frog_down_2', 'frog_down_hop1', 'frog_down_hop2',
+      'frog_left_1', 'frog_left_2', 'frog_left_hop',
+      'frog_right_1', 'frog_right_2', 'frog_right_hop',
+      'frog_squish', 'splash_1', 'splash_ring', 'ripple_1', 'ripple_2', 'ripple_3',
+      'lady_up', 'lady_left', 'lady_right',
+      'car_yellow_l', 'car_yellow_r', 'car_red_l', 'car_red_r',
+      'car_blue_l', 'car_blue_r', 'van_white_l', 'van_white_r',
+      'bulldozer_l', 'bulldozer_r', 'log_truck_l', 'log_truck_r',
+      'semi_white_l', 'semi_white_r', 'semi_blue_l', 'semi_blue_r',
+      'log_short', 'log_medium', 'log_long', 'log_mossy', 'log_gator_l', 'log_gator_r',
+      'turtle_l_1', 'turtle_l_2', 'turtle_l_d1', 'turtle_l_d2', 'turtle_l_d3',
+      'turtle_r_1', 'turtle_r_2', 'turtle_r_d1', 'turtle_r_d2', 'turtle_r_d3',
+      'gator_l', 'gator_r', 'snake_l', 'snake_r', 'otter_l', 'otter_r',
+      'home_empty', 'home_lilypad', 'home_frog', 'home_ladyfrog', 'home_gator',
+      'fly', 'firefly_1', 'firefly_2', 'skull', 'hud_frog',
+      'cattails', 'lily_small', 'lily_big', 'grass_tile'
+    ];
+
+    const SPRITES = {};
+    let spritesLoadedCount = 0;
+
+    function loadAllSprites(onReady) {
+      SPRITE_NAMES.forEach((name) => {
+        const img = new Image();
+        img.onload = () => {
+          spritesLoadedCount++;
+          if (spritesLoadedCount === SPRITE_NAMES.length && onReady) onReady();
+        };
+        img.onerror = () => {
+          spritesLoadedCount++;
+          if (spritesLoadedCount === SPRITE_NAMES.length && onReady) onReady();
+        };
+        img.src = 'sprites/' + name + '.png';
+        SPRITES[name] = img;
+      });
+    }
+
+    function drawSprite(ctx, name, cx, cy, w, h, alpha = 1) {
+      const img = SPRITES[name];
+      if (!img || !img.complete || img.naturalWidth === 0) return;
+      if (alpha !== 1) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(img, Math.round(cx - w / 2), Math.round(cy - h / 2), Math.round(w), Math.round(h));
+        ctx.restore();
+      } else {
+        ctx.drawImage(img, Math.round(cx - w / 2), Math.round(cy - h / 2), Math.round(w), Math.round(h));
+      }
+    }
+
+    /* =========================================================================
+       4. GAME CONSTANTS & GRID GEOMETRY (LANDSCAPE 600x520 = 15 COLS x 13 ROWS)
+       ========================================================================= */
+    const W = 600;
+    const H = 520;
+    const COLS = 15;
+    const CELL = 40; // 15 * 40 = 600px wide
+
+    // Row layout (exact vertical coordinates summing to 520px):
+    // Row 0: Home Bays (y = 0..64, h = 64)
+    // Rows 1..5: River (5 rows x 38px = 190px -> y = 64..254)
+    // Row 6: Grass Median (h = 38px -> y = 254..292)
+    // Rows 7..11: Highway (5 rows x 38px = 190px -> y = 292..482)
+    // Row 12: Start Bank (h = 38px -> y = 482..520)
+    const ROW_Y = [0, 64, 102, 140, 178, 216, 254, 292, 330, 368, 406, 444, 482];
+    const ROW_H = [64, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38];
+
+    function rowCenterY(row) {
+      return ROW_Y[row] + ROW_H[row] * 0.5;
+    }
+
+    // 5 Home Bays evenly centered across 600px width
+    const HOME_CENTERS = [60, 180, 300, 420, 540];
+    const HOME_BAY_W = 68;
+
+    const DIFF_CONFIG = {
+      kid: {
+        label: 'KID',
+        lives: 5,
+        speedMult: 0.70,
+        timeSec: 60,
+        hitboxGrace: 7,
+        gatorBayMinStage: 3,
+        snakeMinStage: 3,
+        otterMinStage: 4,
+        swimGatorMinStage: 3
+      },
+      arcade: {
+        label: 'ARCADE',
+        lives: 3,
+        speedMult: 1.0,
+        timeSec: 45,
+        hitboxGrace: 4,
+        gatorBayMinStage: 2,
+        snakeMinStage: 2,
+        otterMinStage: 3,
+        swimGatorMinStage: 2
+      },
+      turbo: {
+        label: 'TURBO',
+        lives: 3,
+        speedMult: 1.32,
+        timeSec: 35,
+        hitboxGrace: 2,
+        gatorBayMinStage: 1,
+        snakeMinStage: 1,
+        otterMinStage: 2,
+        swimGatorMinStage: 1
+      }
+    };
+
+    /* =========================================================================
+       5. SETTINGS, HI-SCORE & PLAYER PROFILES
+       ========================================================================= */
+    const STORAGE_HI = 'super_frogger16_hiscore_v1';
+    let hiScore = parseInt(localStorage.getItem(STORAGE_HI) || '0', 10) || 0;
+
+    const settings = {
+      players: 1,
+      diff: 'kid',
+      sfx: true,
+      music: true,
+      dpadSide: 'right' // 'right' or 'left'
+    };
+
+    function createPlayerState(id) {
+      const cfg = DIFF_CONFIG[settings.diff];
+      return {
+        id,
+        name: id === 1 ? 'PLAYER 1' : 'PLAYER 2',
+        score: 0,
+        lives: cfg.lives,
+        stage: 1,
+        homes: [null, null, null, null, null], // null | 'frog' | 'lady'
+        extraLifeAwarded: false
+      };
+    }
+
+    /* =========================================================================
+       6. CORE GAME STATE
+       ========================================================================= */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    let gameActive = false;
+    let paused = false;
+    let modalMode = null; // 'pause' | 'handoff' | 'gameover'
+    let players = [];
+    let currentPlayerIdx = 0;
+
+    // World entities
+    let lanes = [];
+    let snake = null;
+    let bonusBay = null; // { idx, type: 'fly'|'firefly'|'gator', timer, duration }
+    let bonusCooldown = 3.5;
+    let ladyFrog = null; // { laneRow, itemIdx, offsetX, dir, hopT }
+    let particles = [];
+    let popups = [];
+    let waterPhase = 0;
+
+    // Frog state
+    let frog = null;
+    let timeLeft = 60;
+    let maxTime = 60;
+    let lastWarnSec = -1;
+    let stateLockTimer = 0; // death / stage clear freeze
+    let stateLockKind = null; // 'death' | 'stageclear' | 'homewait'
+    let deathAnim = null; // { type: 'squish'|'splash'|'gator', x, y, t }
+    let queuedDir = null;
+    let screenShake = 0;
+
+    function activePlayer() {
+      return players[currentPlayerIdx];
+    }
+
+    /* =========================================================================
+       7. LANE & LEVEL GENERATOR
+       ========================================================================= */
+    function buildLanes(stage) {
+      const cfg = DIFF_CONFIG[settings.diff];
+      // Smooth per-stage speed ramp capped so higher stages stay fun and fair
+      const stageMult = cfg.speedMult * (1 + Math.min(stage - 1, 8) * 0.11);
+
+      lanes = [];
+
+      // --- RIVER LANES (Rows 1..5) ---
+      // Row 1 (Top River): Right-moving long/mossy logs (with occasional hollow gator-log on higher stages)
+      lanes.push(makeRiverLane(1, +1, 46 * stageMult, [
+        { kind: 'log', sprite: 'log_long', w: 124, h: 32, x: 30 },
+        { kind: 'log', sprite: 'log_mossy', w: 112, h: 35, x: 245 },
+        { kind: 'log', sprite: (stage >= cfg.swimGatorMinStage ? 'log_gator_r' : 'log_long'), w: 120, h: 34, x: 455, gatorTip: stage >= cfg.swimGatorMinStage ? 'right' : null }
+      ]));
+
+      // Row 2: Left-moving 2-turtle groups (one group dives!)
+      lanes.push(makeTurtleLane(2, -1, 52 * stageMult, 2, [70, 260, 450], [1]));
+
+      // Row 3: Right-moving long logs + Swimming Alligator on higher stages!
+      const r3Items = [
+        { kind: 'log', sprite: 'log_long', w: 132, h: 32, x: 40 },
+        { kind: 'log', sprite: 'log_medium', w: 102, h: 34, x: 270 }
+      ];
+      if (stage >= cfg.swimGatorMinStage) {
+        r3Items.push({ kind: 'gator', sprite: 'gator_r', w: 112, h: 36, x: 470, gatorTip: 'right' });
+      } else {
+        r3Items.push({ kind: 'log', sprite: 'log_mossy', w: 110, h: 34, x: 470 });
+      }
+      lanes.push(makeRiverLane(3, +1, 60 * stageMult, r3Items));
+
+      // Row 4: Left-moving short & medium logs (+ river otter on higher stages!)
+      const r4Items = [
+        { kind: 'log', sprite: 'log_medium', w: 98, h: 33, x: 30 },
+        { kind: 'log', sprite: 'log_short', w: 76, h: 31, x: 205 },
+        { kind: 'log', sprite: 'log_medium', w: 98, h: 33, x: 365 },
+        { kind: 'log', sprite: 'log_short', w: 76, h: 31, x: 530 }
+      ];
+      if (stage >= cfg.otterMinStage) {
+        r4Items.push({ kind: 'otter', sprite: 'otter_l', w: 78, h: 28, x: 130 });
+      }
+      lanes.push(makeRiverLane(4, -1, 48 * stageMult, r4Items));
+
+      // Row 5 (Bottom River): Right-moving 3-turtle groups (1 group dives!)
+      lanes.push(makeTurtleLane(5, +1, 44 * stageMult, 3, [65, 290, 505], [2]));
+
+      // --- HIGHWAY LANES (Rows 7..11) ---
+      // Row 7: Left-moving Semi & Log Trucks (fast-ish heavy express)
+      lanes.push(makeRoadLane(7, -1, 66 * stageMult, [
+        { sprite: 'semi_white_l', w: 86, h: 42, x: 70 },
+        { sprite: 'log_truck_l', w: 86, h: 42, x: 310 },
+        { sprite: 'semi_blue_l', w: 86, h: 42, x: 540 }
+      ]));
+
+      // Row 8: Right-moving Sports Cars (fastest lane!)
+      lanes.push(makeRoadLane(8, +1, 96 * stageMult, [
+        { sprite: 'car_yellow_r', w: 56, h: 33, x: 90 },
+        { sprite: 'car_blue_r', w: 56, h: 32, x: 340 },
+        { sprite: 'car_yellow_r', w: 56, h: 33, x: 560 }
+      ]));
+
+      // Row 9: Left-moving Red Sedans & White Vans
+      lanes.push(makeRoadLane(9, -1, 62 * stageMult, [
+        { sprite: 'car_red_l', w: 56, h: 34, x: 50 },
+        { sprite: 'van_white_l', w: 56, h: 35, x: 245 },
+        { sprite: 'car_red_l', w: 56, h: 34, x: 445 }
+      ]));
+
+      // Row 10: Right-moving Bulldozers & Blue Semi
+      lanes.push(makeRoadLane(10, +1, 50 * stageMult, [
+        { sprite: 'bulldozer_r', w: 56, h: 36, x: 60 },
+        { sprite: 'semi_blue_r', w: 84, h: 42, x: 265 },
+        { sprite: 'bulldozer_r', w: 56, h: 36, x: 485 }
+      ]));
+
+      // Row 11 (Bottom Highway): Left-moving friendly commuter cars
+      lanes.push(makeRoadLane(11, -1, 54 * stageMult, [
+        { sprite: 'car_blue_l', w: 56, h: 32, x: 80 },
+        { sprite: 'car_yellow_l', w: 56, h: 33, x: 275 },
+        { sprite: 'van_white_l', w: 56, h: 35, x: 470 }
+      ]));
+
+      // Median Snake (Row 6) on qualifying stages
+      if (stage >= cfg.snakeMinStage) {
+        snake = {
+          x: 80,
+          y: rowCenterY(6),
+          dir: 1,
+          speed: 38 * stageMult,
+          w: 78,
+          h: 24
+        };
+      } else {
+        snake = null;
+      }
+
+      // Spawn Pink Lady Frog on Row 3's first log!
+      ladyFrog = null;
+      maybeSpawnLadyFrog();
+    }
+
+    function makeRiverLane(row, dir, speed, items) {
+      return {
+        type: 'river',
+        row,
+        dir,
+        speed,
+        wrapPad: 150,
+        items: items.map((it) => ({ ...it, divePhase: 0, dives: false }))
+      };
+    }
+
+    function makeTurtleLane(row, dir, speed, countPerGroup, xs, divingIndices) {
+      const tw = 38;
+      const gap = 3;
+      const groupW = countPerGroup * tw + (countPerGroup - 1) * gap;
+      const items = xs.map((x, idx) => ({
+        kind: 'turtle',
+        count: countPerGroup,
+        tw,
+        gap,
+        w: groupW,
+        h: 32,
+        x,
+        dives: divingIndices.includes(idx),
+        diveCycle: 6.2 + idx * 1.1,
+        diveTimer: idx * 2.1
+      }));
+      return {
+        type: 'river',
+        row,
+        dir,
+        speed,
+        wrapPad: 140,
+        items
+      };
+    }
+
+    function makeRoadLane(row, dir, speed, items) {
+      return {
+        type: 'road',
+        row,
+        dir,
+        speed,
+        wrapPad: 120,
+        items: items.map((it) => ({ ...it, kind: 'vehicle' }))
+      };
+    }
+
+    function maybeSpawnLadyFrog() {
+      if (ladyFrog || (frog && frog.carryingLady)) return;
+      const row3 = lanes.find((l) => l.row === 3);
+      if (!row3 || row3.items.length === 0) return;
+      const logIdx = row3.items.findIndex((it) => it.kind === 'log');
+      if (logIdx < 0) return;
+      ladyFrog = {
+        laneRow: 3,
+        itemIdx: logIdx,
+        offsetX: 0,
+        dir: 1,
+        hopTimer: 1.2
+      };
+    }
+
+    /* =========================================================================
+       8. FROG SPAWN & HOPPING ENGINE
+       ========================================================================= */
+    function spawnFrog(resetTimer = true) {
+      const cfg = DIFF_CONFIG[settings.diff];
+      frog = {
+        x: Math.floor(COLS / 2) * CELL + CELL * 0.5, // col 7 center = 300
+        y: rowCenterY(12),
+        row: 12,
+        facing: 'up',
+        hopping: false,
+        hopT: 0,
+        hopDur: 0.115,
+        startX: 300,
+        startY: rowCenterY(12),
+        targetX: 300,
+        targetY: rowCenterY(12),
+        targetRow: 12,
+        maxRowReached: 12,
+        carryingLady: false,
+        idleTimer: 0
+      };
+      queuedDir = null;
+      deathAnim = null;
+      if (resetTimer) {
+        maxTime = cfg.timeSec;
+        timeLeft = maxTime;
+        lastWarnSec = -1;
+      }
+      audio.bgmFast = false;
+      updateHud();
+    }
+
+    function tryHop(dir) {
+      if (!gameActive || paused || stateLockTimer > 0 || !frog) return;
+      if (frog.hopping) {
+        // Buffer 1 input for ultra-responsive feel
+        queuedDir = dir;
+        return;
+      }
+
+      let targetRow = frog.row;
+      let targetX = frog.x;
+
+      if (dir === 'up') targetRow = frog.row - 1;
+      else if (dir === 'down') targetRow = frog.row + 1;
+      else if (dir === 'left') targetX = frog.x - CELL;
+      else if (dir === 'right') targetX = frog.x + CELL;
+
+      // Keep inside bounds
+      if (targetRow < 0 || targetRow > 12) return;
+      if (targetX < 18 || targetX > W - 18) {
+        // Clamp softly if near edge so frog stays inside screen
+        if (dir === 'left' || dir === 'right') return;
+      }
+
+      // If jumping into Row 0 (Home Bays), snap cleanly toward nearest bay if close!
+      if (targetRow === 0) {
+        let nearestBay = -1;
+        let minDist = 999;
+        for (let i = 0; i < HOME_CENTERS.length; i++) {
+          const d = Math.abs(targetX - HOME_CENTERS[i]);
+          if (d < minDist) {
+            minDist = d;
+            nearestBay = i;
+          }
+        }
+        // Generous landing snap for kids (within 36px of bay center)
+        if (nearestBay >= 0 && minDist <= 36) {
+          targetX = HOME_CENTERS[nearestBay];
+        }
+      }
+
+      frog.facing = dir;
+      frog.hopping = true;
+      frog.hopT = 0;
+      frog.startX = frog.x;
+      frog.startY = frog.y;
+      frog.targetX = Math.max(20, Math.min(W - 20, targetX));
+      frog.targetY = rowCenterY(targetRow);
+      frog.targetRow = targetRow;
+
+      audio.playHop();
+      vibrate(14);
+    }
+
+    function onHopComplete() {
+      frog.hopping = false;
+      frog.x = frog.targetX;
+      frog.y = frog.targetY;
+      frog.row = frog.targetRow;
+
+      // Forward progress score (+10 per new highest row reached!)
+      if (frog.row < frog.maxRowReached && frog.row > 0) {
+        frog.maxRowReached = frog.row;
+        addScore(10);
+      }
+
+      // Check Home Bay arrival (Row 0)!
+      if (frog.row === 0) {
+        handleHomeArrival();
+        return;
+      }
+
+      // Execute buffered direction immediately if any
+      if (queuedDir) {
+        const next = queuedDir;
+        queuedDir = null;
+        tryHop(next);
+      }
+    }
+
+    function handleHomeArrival() {
+      const p = activePlayer();
+      let bayIdx = -1;
+      for (let i = 0; i < HOME_CENTERS.length; i++) {
+        if (Math.abs(frog.x - HOME_CENTERS[i]) <= 34) {
+          bayIdx = i;
+          break;
+        }
+      }
+
+      // Hit bank wall between bays or already-occupied bay -> splash/bonk!
+      if (bayIdx < 0 || p.homes[bayIdx] !== null) {
+        triggerDeath('splash', 'MISSED THE COVE!');
+        return;
+      }
+
+      // Gator lurking in bay?
+      if (bonusBay && bonusBay.idx === bayIdx && bonusBay.type === 'gator') {
+        triggerDeath('gator', 'CHOMPED BY GATOR!');
+        return;
+      }
+
+      // SUCCESS! Frog reached home!
+      let totalBonus = 50;
+      const timeBonus = Math.ceil(timeLeft) * 10;
+      totalBonus += timeBonus;
+
+      let msg = '+50 HOME!';
+      if (bonusBay && bonusBay.idx === bayIdx && (bonusBay.type === 'fly' || bonusBay.type === 'firefly')) {
+        totalBonus += 200;
+        msg = bonusBay.type === 'firefly' ? '+200 FIREFLY!' : '+200 FLY BONUS!';
+        bonusBay = null;
+        audio.playBonus();
+      }
+
+      if (frog.carryingLady) {
+        totalBonus += 200;
+        p.homes[bayIdx] = 'lady';
+        msg = '+200 LADY FROG!';
+        spawnParticles(HOME_CENTERS[bayIdx], rowCenterY(0), '#f472b6', 18);
+      } else {
+        p.homes[bayIdx] = 'frog';
+        spawnParticles(HOME_CENTERS[bayIdx], rowCenterY(0), '#4ade80', 16);
+      }
+
+      addScore(totalBonus);
+      addPopup(HOME_CENTERS[bayIdx], 52, msg, '#fde047');
+      if (timeBonus > 0) {
+        addPopup(HOME_CENTERS[bayIdx], 70, '+' + timeBonus + ' TIME', '#86efac');
+      }
+
+      vibrate(45);
+
+      // Did player fill ALL 5 Home Bays?!
+      if (p.homes.every((h) => h !== null)) {
+        addScore(1000);
+        audio.playStageClear();
+        vibrate(110);
+        stateLockKind = 'stageclear';
+        stateLockTimer = 2.4;
+        showBanner('STAGE ' + p.stage + ' CLEAR!', '+1000 BONUS! GET READY!');
+        for (let i = 0; i < 5; i++) {
+          spawnParticles(HOME_CENTERS[i], 40, ['#fde047', '#4ade80', '#38bdf8', '#f472b6'][i % 4], 22);
+        }
+        frog = null;
+      } else {
+        audio.playHome();
+        stateLockKind = 'homewait';
+        stateLockTimer = 0.65;
+        frog = null;
+      }
+      updateHud();
+    }
+
+    function triggerDeath(type, reasonText) {
+      if (!frog || stateLockTimer > 0) return;
+      const fx = frog.x;
+      const fy = frog.y;
+      frog = null;
+      deathAnim = { type, x: fx, y: fy, t: 0 };
+      stateLockKind = 'death';
+      stateLockTimer = 1.35;
+      screenShake = type === 'squish' ? 10 : 6;
+      audio.bgmFast = false;
+
+      if (type === 'splash') {
+        audio.playSplash();
+        spawnParticles(fx, fy, '#7dd3fc', 16);
+      } else if (type === 'gator') {
+        audio.playGatorSnap();
+        spawnParticles(fx, fy, '#86efac', 14);
+      } else {
+        audio.playSquish();
+        spawnParticles(fx, fy, '#fde047', 14);
+      }
+      vibrate(95);
+      addPopup(fx, Math.max(46, fy - 14), reasonText, '#fca5a5');
+    }
+
+    function finishDeath() {
+      const p = activePlayer();
+      p.lives--;
+      deathAnim = null;
+      updateHud();
+
+      // Check if all players are out of lives
+      const anyAlive = players.some((pl) => pl.lives > 0);
+      if (!anyAlive) {
+        triggerGameOver();
+        return;
+      }
+
+      // 2-Player Pass & Play handoff!
+      if (players.length === 2) {
+        const otherIdx = 1 - currentPlayerIdx;
+        if (players[otherIdx].lives > 0) {
+          currentPlayerIdx = otherIdx;
+          const nextP = activePlayer();
+          buildLanes(nextP.stage);
+          spawnFrog(true);
+          openHandoffModal(nextP);
+          return;
+        }
+      }
+
+      // Single player (or other player out of lives): respawn!
+      if (p.lives > 0) {
+        spawnFrog(true);
+      } else {
+        triggerGameOver();
+      }
+    }
+
+    function finishStageClear() {
+      const p = activePlayer();
+      p.stage++;
+      p.homes = [null, null, null, null, null];
+      bonusBay = null;
+      buildLanes(p.stage);
+      spawnFrog(true);
+      showBanner('STAGE ' + p.stage, p.stage === 2 ? 'WATCH FOR GATORS & SNAKES!' : 'FASTER TRAFFIC & RIVER!');
+      updateHud();
+    }
+
+    function addScore(pts) {
+      const p = activePlayer();
+      p.score += pts;
+      if (p.score > hiScore) {
+        hiScore = p.score;
+        try { localStorage.setItem(STORAGE_HI, String(hiScore)); } catch (_) {}
+      }
+      // Classic 1-UP extra life at 10,000 points!
+      if (!p.extraLifeAwarded && p.score >= 10000) {
+        p.extraLifeAwarded = true;
+        p.lives = Math.min(7, p.lives + 1);
+        audio.playExtraLife();
+        addPopup(W / 2, 180, '1-UP EXTRA FROG!', '#4ade80');
+      }
+      updateHud();
+    }
+
+    /* =========================================================================
+       9. PARTICLES & FLOATING SCORE POPUPS
+       ========================================================================= */
+    function spawnParticles(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const spd = 45 + Math.random() * 110;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 20,
+          size: 3 + Math.random() * 4,
+          color,
+          life: 0.45 + Math.random() * 0.35,
+          maxLife: 0.8
+        });
+      }
+    }
+
+    function addPopup(x, y, text, color = '#fde047') {
+      popups.push({
+        x: Math.max(70, Math.min(W - 70, x)),
+        y,
+        text,
+        color,
+        life: 1.05,
+        maxLife: 1.05
+      });
+    }
+
+    let bannerTimeout = null;
+    function showBanner(big, small) {
+      const el = document.getElementById('stageBanner');
+      document.getElementById('bannerBig').textContent = big;
+      document.getElementById('bannerSmall').textContent = small;
+      el.classList.add('show');
+      if (bannerTimeout) clearTimeout(bannerTimeout);
+      bannerTimeout = setTimeout(() => el.classList.remove('show'), 1750);
+    }
+
+    /* =========================================================================
+       10. UPDATE LOOP (60 FPS FIXED-DELTA SAFE)
+       ========================================================================= */
+    function getTurtleDiveState(item) {
+      if (!item.dives) return 'surface';
+      // Cycle: surface -> d1 -> d2 -> d3 -> underwater -> d2 -> surface
+      const t = item.diveTimer % item.diveCycle;
+      const diveStart = item.diveCycle - 2.3;
+      if (t < diveStart) return 'surface';
+      const dt = t - diveStart;
+      if (dt < 0.45) return 'd1';
+      if (dt < 0.85) return 'd2';
+      if (dt < 1.15) return 'd3';
+      if (dt < 1.85) return 'submerged'; // unsafe!
+      if (dt < 2.10) return 'd2';
+      return 'd1';
+    }
+
+    function updateGame(dt) {
+      waterPhase += dt;
+      if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 28);
+
+      // Update particles & popups even during locks
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 120 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pp = popups[i];
+        pp.y -= 28 * dt;
+        pp.life -= dt;
+        if (pp.life <= 0) popups.splice(i, 1);
+      }
+
+      // Move all lanes continuously so the world stays alive
+      for (const lane of lanes) {
+        const vx = lane.dir * lane.speed * dt;
+        for (const item of lane.items) {
+          item.x += vx;
+          if (lane.dir > 0 && item.x - item.w * 0.5 > W + lane.wrapPad) {
+            item.x = -item.w * 0.5 - lane.wrapPad * 0.4;
+          } else if (lane.dir < 0 && item.x + item.w * 0.5 < -lane.wrapPad) {
+            item.x = W + item.w * 0.5 + lane.wrapPad * 0.4;
+          }
+          if (item.kind === 'turtle' && item.dives) {
+            item.diveTimer += dt;
+          }
+        }
+      }
+
+      // Move Median Snake
+      if (snake) {
+        snake.x += snake.dir * snake.speed * dt;
+        if (snake.x > W - 54) {
+          snake.x = W - 54;
+          snake.dir = -1;
+        } else if (snake.x < 54) {
+          snake.x = 54;
+          snake.dir = 1;
+        }
+      }
+
+      // Update Pink Lady Frog riding on her log
+      if (ladyFrog) {
+        const row3 = lanes.find((l) => l.row === ladyFrog.laneRow);
+        const host = row3 && row3.items[ladyFrog.itemIdx];
+        if (host) {
+          ladyFrog.hopTimer -= dt;
+          if (ladyFrog.hopTimer <= 0) {
+            ladyFrog.hopTimer = 1.4;
+            ladyFrog.offsetX += ladyFrog.dir * 22;
+            const limit = Math.max(10, host.w * 0.32);
+            if (ladyFrog.offsetX > limit) {
+              ladyFrog.offsetX = limit;
+              ladyFrog.dir = -1;
+            } else if (ladyFrog.offsetX < -limit) {
+              ladyFrog.offsetX = -limit;
+              ladyFrog.dir = 1;
+            }
+          }
+        }
+      }
+
+      // Update Home Bay Bonus (Fly / Firefly / Gator)
+      const p = activePlayer();
+      if (bonusBay) {
+        bonusBay.timer -= dt;
+        if (bonusBay.timer <= 0 || p.homes[bonusBay.idx] !== null) {
+          bonusBay = null;
+          bonusCooldown = 2.8 + Math.random() * 3.0;
+        }
+      } else {
+        bonusCooldown -= dt;
+        if (bonusCooldown <= 0) {
+          const emptyIndices = [];
+          for (let i = 0; i < 5; i++) {
+            if (p.homes[i] === null) emptyIndices.push(i);
+          }
+          if (emptyIndices.length > 0) {
+            const idx = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+            const cfg = DIFF_CONFIG[settings.diff];
+            const allowGator = p.stage >= cfg.gatorBayMinStage;
+            const roll = Math.random();
+            let bType = 'fly';
+            if (allowGator && roll < 0.30) bType = 'gator';
+            else if (roll > 0.65) bType = 'firefly';
+            bonusBay = { idx, type: bType, timer: bType === 'gator' ? 4.2 : 6.5 };
+          } else {
+            bonusCooldown = 3.0;
+          }
+        }
+      }
+
+      // Handle Death / Stage Clear / Home Wait locks
+      if (stateLockTimer > 0) {
+        stateLockTimer -= dt;
+        if (deathAnim) deathAnim.t += dt;
+        if (stateLockTimer <= 0) {
+          const kind = stateLockKind;
+          stateLockKind = null;
+          if (kind === 'death') finishDeath();
+          else if (kind === 'stageclear') finishStageClear();
+          else if (kind === 'homewait') {
+            spawnFrog(true);
+            maybeSpawnLadyFrog();
+          }
+        }
+        return;
+      }
+
+      if (!frog) return;
+
+      // Countdown Timer
+      timeLeft -= dt;
+      const secNow = Math.ceil(timeLeft);
+      if (secNow <= 10 && secNow > 0 && secNow !== lastWarnSec) {
+        lastWarnSec = secNow;
+        audio.bgmFast = true;
+        audio.playTimeWarn();
+      }
+      updateTimerHud();
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        triggerDeath('squish', 'TIME UP!');
+        return;
+      }
+
+      frog.idleTimer += dt;
+
+      // Frog Hop Interpolation
+      if (frog.hopping) {
+        frog.hopT += dt / frog.hopDur;
+        if (frog.hopT >= 1) {
+          onHopComplete();
+          if (!frog) return;
+        } else {
+          const t = frog.hopT;
+          frog.x = frog.startX + (frog.targetX - frog.startX) * t;
+          frog.y = frog.startY + (frog.targetY - frog.startY) * t;
+        }
+      }
+
+      // Skip hazard checks while mid-air (first 80% of hop) so hopping feels fair & snappy!
+      if (frog.hopping && frog.hopT < 0.80) return;
+
+      const cfg = DIFF_CONFIG[settings.diff];
+      const grace = cfg.hitboxGrace;
+
+      // --- HIGHWAY COLLISIONS (Rows 7..11) ---
+      if (frog.row >= 7 && frog.row <= 11) {
+        const lane = lanes.find((l) => l.row === frog.row);
+        if (lane) {
+          for (const v of lane.items) {
+            const halfW = v.w * 0.5 - grace;
+            if (Math.abs(frog.x - v.x) < halfW + 10) {
+              triggerDeath('squish', 'SPLAT!');
+              return;
+            }
+          }
+        }
+      }
+
+      // --- MEDIAN SNAKE COLLISION (Row 6) ---
+      if (frog.row === 6 && snake) {
+        if (Math.abs(frog.x - snake.x) < snake.w * 0.42 - grace + 8) {
+          triggerDeath('gator', 'BITTEN BY SNAKE!');
+          return;
+        }
+      }
+
+      // --- RIVER PHYSICS & PLATFORMS (Rows 1..5) ---
+      if (frog.row >= 1 && frog.row <= 5 && !frog.hopping) {
+        const lane = lanes.find((l) => l.row === frog.row);
+        if (lane) {
+          let riding = null;
+          let gatorBite = false;
+
+          for (const item of lane.items) {
+            if (item.kind === 'otter') {
+              // River otter is a hazard!
+              if (Math.abs(frog.x - item.x) < item.w * 0.38) {
+                triggerDeath('splash', 'SPLASHED BY OTTER!');
+                return;
+              }
+              continue;
+            }
+
+            if (item.kind === 'turtle') {
+              const dState = getTurtleDiveState(item);
+              if (dState === 'submerged') continue;
+              if (Math.abs(frog.x - item.x) <= item.w * 0.5 + grace) {
+                riding = item;
+                break;
+              }
+            } else if (item.kind === 'log' || item.kind === 'gator') {
+              const leftEdge = item.x - item.w * 0.5 - grace;
+              const rightEdge = item.x + item.w * 0.5 + grace;
+              if (frog.x >= leftEdge && frog.x <= rightEdge) {
+                // Check alligator mouth danger zone!
+                if (item.gatorTip === 'right' && frog.x > item.x + item.w * 0.22) {
+                  gatorBite = true;
+                  break;
+                }
+                if (item.gatorTip === 'left' && frog.x < item.x - item.w * 0.22) {
+                  gatorBite = true;
+                  break;
+                }
+                riding = item;
+                break;
+              }
+            }
+          }
+
+          if (gatorBite) {
+            triggerDeath('gator', 'WATCH THE GATOR JAWS!');
+            return;
+          }
+
+          if (!riding) {
+            triggerDeath('splash', 'SPLASH!');
+            return;
+          }
+
+          // Carry frog smoothly along with the log / turtle / gator back!
+          frog.x += lane.dir * lane.speed * dt;
+          if (frog.x < 10 || frog.x > W - 10) {
+            triggerDeath('splash', 'SWEPT AWAY!');
+            return;
+          }
+
+          // Check Pink Lady Frog pickup!
+          if (ladyFrog && frog.row === ladyFrog.laneRow) {
+            const host = lane.items[ladyFrog.itemIdx];
+            if (host) {
+              const lx = host.x + ladyFrog.offsetX;
+              if (Math.abs(frog.x - lx) < 26) {
+                ladyFrog = null;
+                frog.carryingLady = true;
+                audio.playLadyPickup();
+                vibrate(35);
+                spawnParticles(frog.x, frog.y, '#f472b6', 14);
+                addPopup(frog.x, frog.y - 16, 'LADY FROG! BRING HOME!', '#fbcfe8');
+                updateHud();
+              }
+            }
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       11. 16-BIT PIXEL ART CANVAS RENDERER
+       ========================================================================= */
+    function renderGame() {
+      ctx.save();
+      if (screenShake > 0.5) {
+        const sx = (Math.random() - 0.5) * screenShake;
+        const sy = (Math.random() - 0.5) * screenShake;
+        ctx.translate(sx, sy);
+      }
+
+      // 1. RIVER BACKDROP (Rows 0..5, y = 0..254)
+      const riverGrad = ctx.createLinearGradient(0, 0, 0, 256);
+      riverGrad.addColorStop(0, '#184e87');
+      riverGrad.addColorStop(0.5, '#1d5fa3');
+      riverGrad.addColorStop(1, '#174d84');
+      ctx.fillStyle = riverGrad;
+      ctx.fillRect(0, 0, W, 256);
+
+      // Animated 16-bit sparkling water shimmer lines
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.22)';
+      for (let r = 1; r <= 5; r++) {
+        const ry = ROW_Y[r] + 10;
+        const dir = r % 2 === 0 ? -1 : 1;
+        const shift = ((waterPhase * 22 * dir) % 72 + 72) % 72;
+        for (let x = -72; x < W + 72; x += 72) {
+          ctx.fillRect(Math.round(x + shift), ry, 26, 2);
+          ctx.fillRect(Math.round(x + shift + 32), ry + 16, 18, 2);
+        }
+      }
+
+      // 2. TOP HOME BANK & 5 LILY PAD COVES (Row 0, y = 0..64)
+      // Fill base grass behind coves
+      for (let gx = 0; gx < W; gx += 40) {
+        drawSprite(ctx, 'grass_tile', gx + 20, 22, 42, 44);
+        drawSprite(ctx, 'grass_tile', gx + 20, 46, 42, 36);
+      }
+      // Subtle muddy bank bottom trim along river edge
+      ctx.fillStyle = '#3f2e18';
+      ctx.fillRect(0, 61, W, 3);
+
+      const p = activePlayer();
+      for (let i = 0; i < 5; i++) {
+        const bx = HOME_CENTERS[i];
+        let covSprite = 'home_lilypad';
+        if (p.homes[i] === 'frog') covSprite = 'home_frog';
+        else if (p.homes[i] === 'lady') covSprite = 'home_ladyfrog';
+        else if (bonusBay && bonusBay.idx === i && bonusBay.type === 'gator') covSprite = 'home_gator';
+
+        drawSprite(ctx, covSprite, bx, 32, HOME_BAY_W, 64);
+
+        // Draw Fly or Glowing Firefly inside empty cove
+        if (p.homes[i] === null && bonusBay && bonusBay.idx === i && bonusBay.type !== 'gator') {
+          const bob = Math.sin(waterPhase * 8) * 2.5;
+          if (bonusBay.type === 'fly') {
+            drawSprite(ctx, 'fly', bx, 34 + bob, 26, 26);
+          } else {
+            const ff = Math.floor(waterPhase * 8) % 2 === 0 ? 'firefly_1' : 'firefly_2';
+            drawSprite(ctx, ff, bx, 34 + bob, 28, 28);
+          }
+        }
+      }
+
+      // Decorative cattails & lotus between home coves
+      for (const decX of [120, 240, 360, 480]) {
+        drawSprite(ctx, 'cattails', decX, 34, 24, 34);
+      }
+      drawSprite(ctx, 'cattails', 12, 34, 22, 32);
+      drawSprite(ctx, 'cattails', W - 12, 34, 22, 32);
+
+      // 3. GRASSY SAFE MEDIAN (Row 6, y = 254..292)
+      for (let gx = 0; gx < W; gx += 40) {
+        drawSprite(ctx, 'grass_tile', gx + 20, rowCenterY(6), 42, 38);
+      }
+      ctx.fillStyle = '#14532d';
+      ctx.fillRect(0, ROW_Y[6], W, 2);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, ROW_Y[6] + ROW_H[6] - 2, W, 2);
+      drawSprite(ctx, 'lily_small', 22, rowCenterY(6) - 2, 22, 20);
+      drawSprite(ctx, 'lily_big', W - 24, rowCenterY(6) - 2, 26, 22);
+
+      // 4. 5-LANE 16-BIT HIGHWAY (Rows 7..11, y = 292..482)
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(0, ROW_Y[7], W, ROW_H[7] * 5);
+
+      // Subtle asphalt speckle grain
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+      for (let r = 7; r <= 11; r++) {
+        for (let x = (r * 17) % 30; x < W; x += 34) {
+          ctx.fillRect(x, ROW_Y[r] + 10, 4, 2);
+          ctx.fillRect(x + 14, ROW_Y[r] + 26, 3, 2);
+        }
+      }
+
+      // Road white shoulder lines
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0, ROW_Y[7] + 1, W, 2);
+      ctx.fillRect(0, ROW_Y[11] + ROW_H[11] - 3, W, 2);
+
+      // Dashed white lane dividers & center yellow double line
+      for (let r = 8; r <= 11; r++) {
+        const ly = ROW_Y[r];
+        if (r === 9) {
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(0, ly - 2, W, 2);
+          ctx.fillRect(0, ly + 1, W, 2);
+        } else {
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+          for (let dx = 10; dx < W; dx += 36) {
+            ctx.fillRect(dx, ly - 1, 18, 2);
+          }
+        }
+      }
+
+      // 5. START GRASS BANK (Row 12, y = 482..520)
+      for (let gx = 0; gx < W; gx += 40) {
+        drawSprite(ctx, 'grass_tile', gx + 20, rowCenterY(12), 42, 38);
+      }
+      drawSprite(ctx, 'cattails', 24, rowCenterY(12) - 4, 22, 32);
+      drawSprite(ctx, 'cattails', W - 24, rowCenterY(12) - 4, 22, 32);
+      drawSprite(ctx, 'lily_small', 86, rowCenterY(12) + 2, 24, 20);
+      drawSprite(ctx, 'lily_big', W - 86, rowCenterY(12) + 2, 28, 22);
+
+      // 6. DRAW RIVER PLATFORMS (Logs, Turtles, Alligators, Otters)
+      for (const lane of lanes) {
+        if (lane.type !== 'river') continue;
+        const cy = rowCenterY(lane.row);
+        for (const item of lane.items) {
+          if (item.kind === 'turtle') {
+            const dState = getTurtleDiveState(item);
+            const prefix = lane.dir < 0 ? 'turtle_l_' : 'turtle_r_';
+            const swimFrame = Math.floor(waterPhase * 4.5) % 2 === 0 ? '1' : '2';
+            const startX = item.x - item.w * 0.5 + item.tw * 0.5;
+            for (let k = 0; k < item.count; k++) {
+              const tx = startX + k * (item.tw + item.gap);
+              if (dState === 'submerged') {
+                // Draw subtle water ripple while turtle is underwater
+                const rip = Math.floor(waterPhase * 6) % 2 === 0 ? 'ripple_1' : 'splash_ring';
+                drawSprite(ctx, rip, tx, cy, 26, 18, 0.75);
+              } else {
+                const sp = dState === 'surface' ? (prefix + swimFrame) : (prefix + dState);
+                drawSprite(ctx, sp, tx, cy, item.tw, item.h);
+              }
+            }
+          } else {
+            // Logs, Swimming Gator, Otter
+            drawSprite(ctx, item.sprite, item.x, cy, item.w, item.h);
+          }
+        }
+      }
+
+      // 7. DRAW PINK LADY FROG (Bonus Passenger on River Log)
+      if (ladyFrog) {
+        const row3 = lanes.find((l) => l.row === ladyFrog.laneRow);
+        const host = row3 && row3.items[ladyFrog.itemIdx];
+        if (host) {
+          const lx = host.x + ladyFrog.offsetX;
+          const ly = rowCenterY(ladyFrog.laneRow) - 2;
+          const sp = ladyFrog.dir > 0 ? 'lady_right' : 'lady_left';
+          // Cute golden sparkle aura so kids notice her immediately!
+          ctx.save();
+          ctx.strokeStyle = 'rgba(244, 114, 182, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(lx, ly, 16 + Math.sin(waterPhase * 7) * 2, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          drawSprite(ctx, sp, lx, ly, 30, 27);
+        }
+      }
+
+      // 8. DRAW MEDIAN SNAKE
+      if (snake) {
+        const sp = snake.dir < 0 ? 'snake_l' : 'snake_r';
+        const wiggle = Math.sin(waterPhase * 10) * 1.8;
+        drawSprite(ctx, sp, snake.x, snake.y + wiggle, snake.w, snake.h);
+      }
+
+      // 9. DRAW HIGHWAY VEHICLES
+      for (const lane of lanes) {
+        if (lane.type !== 'road') continue;
+        const cy = rowCenterY(lane.row);
+        for (const v of lane.items) {
+          // Subtle drop shadow under vehicle
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+          ctx.fillRect(Math.round(v.x - v.w * 0.44), Math.round(cy + v.h * 0.25), Math.round(v.w * 0.88), 7);
+          drawSprite(ctx, v.sprite, v.x, cy - 2, v.w, v.h);
+        }
+      }
+
+      // 10. DRAW PLAYER FROG (with smooth hop arc & sprite selection!)
+      if (frog) {
+        const arc = frog.hopping ? Math.sin(frog.hopT * Math.PI) * 10 : 0;
+        const fx = frog.x;
+        const fy = frog.y;
+
+        // Ground shadow (shrinks slightly at hop apex)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(fx, fy + 10, 12 - arc * 0.35, 6 - arc * 0.18, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Player 2 subtle pink ring glow in 2-Player mode so you always know whose turn!
+        if (players.length === 2 && currentPlayerIdx === 1) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(244, 114, 182, 0.85)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(fx, fy - arc, 18, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        let sp = 'frog_up_1';
+        let fw = 32, fh = 32;
+        const idleAlt = Math.floor(frog.idleTimer * 2.6) % 2 === 1;
+
+        if (frog.facing === 'up') {
+          if (frog.hopping) {
+            sp = frog.hopT < 0.35 ? 'frog_up_hop1' : 'frog_up_hop2';
+            fw = 32; fh = frog.hopT < 0.35 ? 40 : 46;
+          } else {
+            sp = idleAlt ? 'frog_up_2' : 'frog_up_1';
+            fw = 32; fh = 32;
+          }
+        } else if (frog.facing === 'down') {
+          if (frog.hopping) {
+            sp = frog.hopT < 0.35 ? 'frog_down_hop1' : 'frog_down_hop2';
+            fw = 32; fh = frog.hopT < 0.35 ? 32 : 44;
+          } else {
+            sp = idleAlt ? 'frog_down_2' : 'frog_down_1';
+            fw = 32; fh = 30;
+          }
+        } else if (frog.facing === 'left') {
+          if (frog.hopping) {
+            sp = 'frog_left_hop';
+            fw = 44; fh = 30;
+          } else {
+            sp = idleAlt ? 'frog_left_2' : 'frog_left_1';
+            fw = 32; fh = 30;
+          }
+        } else {
+          if (frog.hopping) {
+            sp = 'frog_right_hop';
+            fw = 44; fh = 30;
+          } else {
+            sp = idleAlt ? 'frog_right_2' : 'frog_right_1';
+            fw = 32; fh = 30;
+          }
+        }
+
+        drawSprite(ctx, sp, fx, fy - arc, fw, fh);
+
+        // If carrying Pink Lady Frog, show her piggybacking right on the frog's back!
+        if (frog.carryingLady) {
+          const lsp = frog.facing === 'left' ? 'lady_left' : (frog.facing === 'right' ? 'lady_right' : 'lady_up');
+          drawSprite(ctx, lsp, fx + 4, fy - arc - 8, 22, 20);
+        }
+      }
+
+      // 11. DRAW DEATH ANIMATION (MULTI-FRAME SPLASH / SQUISH / SKULL!)
+      if (deathAnim) {
+        const t = deathAnim.t;
+        if (deathAnim.type === 'splash') {
+          if (t < 0.25) {
+            drawSprite(ctx, 'splash_1', deathAnim.x, deathAnim.y, 44, 40);
+          } else if (t < 0.52) {
+            drawSprite(ctx, 'ripple_2', deathAnim.x, deathAnim.y, 46, 34);
+          } else if (t < 0.85) {
+            drawSprite(ctx, 'ripple_3', deathAnim.x, deathAnim.y, 50, 36);
+          } else {
+            drawSprite(ctx, 'skull', deathAnim.x, deathAnim.y - (t - 0.85) * 18, 26, 26, Math.max(0, 1 - (t - 0.85) * 2));
+          }
+        } else {
+          // Road squish or gator chomp: dazed frog with stars -> floating skull!
+          if (t < 0.72) {
+            drawSprite(ctx, 'frog_squish', deathAnim.x, deathAnim.y, 44, 34);
+          } else {
+            drawSprite(ctx, 'skull', deathAnim.x, deathAnim.y - (t - 0.72) * 18, 28, 28, Math.max(0, 1 - (t - 0.72) * 1.6));
+          }
+        }
+      }
+
+      // 12. PARTICLES & SCORE POPUPS
+      for (const pt of particles) {
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillRect(Math.round(pt.x - pt.size / 2), Math.round(pt.y - pt.size / 2), Math.round(pt.size), Math.round(pt.size));
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.font = 'bold 14px "Courier New", monospace';
+      ctx.textAlign = 'center';
+      for (const pp of popups) {
+        const a = Math.min(1, pp.life / 0.4);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#04100b';
+        ctx.fillText(pp.text, Math.round(pp.x) + 1.5, Math.round(pp.y) + 1.5);
+        ctx.fillStyle = pp.color;
+        ctx.fillText(pp.text, Math.round(pp.x), Math.round(pp.y));
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       12. SPLASH SCREEN LIVE 16-BIT DIORAMA PREVIEW
+       ========================================================================= */
+    const pCanvas = document.getElementById('previewCanvas');
+    const pCtx = pCanvas.getContext('2d');
+    pCtx.imageSmoothingEnabled = false;
+    let previewT = 0;
+
+    function renderSplashPreview(dt) {
+      previewT += dt;
+      const pw = pCanvas.width, ph = pCanvas.height;
+
+      // Top coves strip
+      pCtx.fillStyle = '#1b5a99';
+      pCtx.fillRect(0, 0, pw, 98);
+      for (let gx = 0; gx < pw; gx += 32) {
+        drawSprite(pCtx, 'grass_tile', gx + 16, 16, 34, 34);
+      }
+      drawSprite(pCtx, 'home_frog', 64, 24, 52, 48);
+      drawSprite(pCtx, 'home_lilypad', 190, 24, 52, 48);
+      drawSprite(pCtx, 'home_ladyfrog', 316, 24, 52, 48);
+      drawSprite(pCtx, 'fly', 190, 26 + Math.sin(previewT * 6) * 2, 20, 20);
+
+      // River logs & turtles
+      const lx1 = ((previewT * 34) % (pw + 120)) - 60;
+      const tx1 = pw - (((previewT * 38) % (pw + 120)) - 60);
+      drawSprite(pCtx, 'log_long', lx1, 66, 98, 24);
+      drawSprite(pCtx, 'log_mossy', (lx1 + 210) % (pw + 120) - 60, 66, 88, 26);
+      const tf = Math.floor(previewT * 4) % 2 === 0 ? 'turtle_l_1' : 'turtle_l_2';
+      drawSprite(pCtx, tf, tx1, 90, 28, 22);
+      drawSprite(pCtx, tf, tx1 + 30, 90, 28, 22);
+
+      // Grass median
+      for (let gx = 0; gx < pw; gx += 32) {
+        drawSprite(pCtx, 'grass_tile', gx + 16, 114, 34, 24);
+      }
+
+      // Highway lane
+      pCtx.fillStyle = '#1f2937';
+      pCtx.fillRect(0, 126, pw, 50);
+      pCtx.fillStyle = '#facc15';
+      for (let dx = 8; dx < pw; dx += 30) pCtx.fillRect(dx, 150, 14, 2);
+
+      const cx1 = ((previewT * 74) % (pw + 110)) - 55;
+      const cx2 = pw - (((previewT * 52) % (pw + 120)) - 60);
+      drawSprite(pCtx, 'car_yellow_r', cx1, 138, 46, 26);
+      drawSprite(pCtx, 'log_truck_l', cx2, 162, 74, 32);
+
+      // Bouncing hero frog on the median!
+      const hopPhase = (previewT * 2.2) % 2;
+      const jumping = hopPhase < 0.45;
+      const arc = jumping ? Math.sin((hopPhase / 0.45) * Math.PI) * 10 : 0;
+      drawSprite(pCtx, jumping ? 'frog_up_hop2' : 'frog_up_1', 190, 112 - arc, 28, jumping ? 38 : 28);
+    }
+
+    /* =========================================================================
+       13. HUD & SCREEN MANAGEMENT
+       ========================================================================= */
+    function fmtScore(n) {
+      return String(n).padStart(5, '0');
+    }
+
+    function updateHud() {
+      document.getElementById('splashHiScore').textContent = fmtScore(hiScore);
+      if (!players.length) return;
+      const p = activePlayer();
+      document.getElementById('hudScore').textContent = fmtScore(p.score);
+      document.getElementById('hudHiScore').textContent = fmtScore(hiScore);
+      document.getElementById('hudStage').textContent = 'STAGE ' + p.stage;
+      document.getElementById('hudDiff').textContent = DIFF_CONFIG[settings.diff].label;
+
+      const pill = document.getElementById('hudPlayerPill');
+      pill.textContent = players.length === 2 ? ('P' + p.id) : '1P';
+      pill.className = 'player-pill' + (p.id === 2 ? ' p2' : '');
+
+      // Frog lives icons
+      const livesEl = document.getElementById('hudLives');
+      livesEl.innerHTML = '';
+      for (let i = 0; i < Math.max(0, p.lives); i++) {
+        const img = document.createElement('img');
+        img.src = 'sprites/hud_frog.png';
+        img.alt = 'Life';
+        livesEl.appendChild(img);
+      }
+
+      // Home progress dots
+      const dots = document.querySelectorAll('#hudHomeDots .home-dot');
+      dots.forEach((d, idx) => {
+        d.classList.toggle('filled', p.homes[idx] !== null);
+      });
+
+      // Passenger badge
+      const passEl = document.getElementById('hudPassenger');
+      passEl.classList.toggle('active', !!(frog && frog.carryingLady));
+
+      updateTimerHud();
+    }
+
+    function updateTimerHud() {
+      const pct = Math.max(0, Math.min(100, (timeLeft / maxTime) * 100));
+      const fill = document.getElementById('hudTimeFill');
+      fill.style.width = pct + '%';
+      fill.className = 'time-fill' + (timeLeft <= 10 ? ' danger' : (timeLeft <= 20 ? ' warn' : ''));
+      document.getElementById('hudTimeSec').textContent = Math.max(0, Math.ceil(timeLeft)) + 's';
+    }
+
+    function syncAudioButtons() {
+      audio.sfxEnabled = settings.sfx;
+      audio.musicEnabled = settings.music;
+
+      const s1 = document.getElementById('splashSfxBtn');
+      const m1 = document.getElementById('splashMusicBtn');
+      const p1 = document.getElementById('splashPadBtn');
+      s1.textContent = 'SFX: ' + (settings.sfx ? 'ON' : 'OFF');
+      s1.classList.toggle('off', !settings.sfx);
+      m1.textContent = 'MUSIC: ' + (settings.music ? 'ON' : 'OFF');
+      m1.classList.toggle('off', !settings.music);
+      p1.textContent = 'PAD: ' + settings.dpadSide.toUpperCase();
+
+      const hs = document.getElementById('btnHudSfx');
+      const hm = document.getElementById('btnHudMusic');
+      hs.textContent = settings.sfx ? 'SFX ON' : 'SFX OFF';
+      hs.classList.toggle('muted', !settings.sfx);
+      hm.textContent = settings.music ? 'BGM ON' : 'BGM OFF';
+      hm.classList.toggle('muted', !settings.music);
+
+      document.getElementById('screenGame').classList.toggle('dpad-left', settings.dpadSide === 'left');
+    }
+
+    function fitCanvasToStage() {
+      const wrap = document.getElementById('stageWrap');
+      const rect = wrap.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const scale = Math.min((rect.width - 4) / W, (rect.height - 4) / H);
+      canvas.style.width = Math.floor(W * scale) + 'px';
+      canvas.style.height = Math.floor(H * scale) + 'px';
+    }
+
+    window.addEventListener('resize', fitCanvasToStage);
+
+    /* =========================================================================
+       14. START GAME, MODALS & ANDROID BACK / PAUSE LIFECYCLE
+       ========================================================================= */
+    function startNewGame() {
+      audio.unlock();
+      audio.playButton();
+      players = [createPlayerState(1)];
+      if (settings.players === 2) players.push(createPlayerState(2));
+      currentPlayerIdx = 0;
+
+      particles = [];
+      popups = [];
+      bonusBay = null;
+      bonusCooldown = 3.2;
+      stateLockTimer = 0;
+      stateLockKind = null;
+      paused = false;
+      modalMode = null;
+      closeModal();
+
+      document.getElementById('screenSplash').classList.remove('active');
+      document.getElementById('screenGame').classList.add('active');
+      fitCanvasToStage();
+
+      buildLanes(1);
+      spawnFrog(true);
+      gameActive = true;
+      audio.startBgm();
+      showBanner('STAGE 1', players.length === 2 ? 'PLAYER 1 — READY! HOP!' : 'GET ALL 5 FROGS HOME!');
+    }
+
+    function returnToTitle() {
+      gameActive = false;
+      paused = false;
+      modalMode = null;
+      closeModal();
+      audio.stopBgm();
+      document.getElementById('screenGame').classList.remove('active');
+      document.getElementById('screenSplash').classList.add('active');
+      document.getElementById('splashHiScore').textContent = fmtScore(hiScore);
+    }
+
+    function openPauseModal() {
+      if (!gameActive || modalMode === 'gameover') return;
+      paused = true;
+      modalMode = 'pause';
+      document.getElementById('modalTitle').textContent = 'GAME PAUSED';
+      document.getElementById('modalSub').textContent = 'Stage ' + activePlayer().stage + ' · Score ' + fmtScore(activePlayer().score);
+      document.getElementById('modalScores').style.display = 'none';
+      document.getElementById('modalPrimaryBtn').textContent = 'RESUME';
+      document.getElementById('modalSecondaryBtn').textContent = 'TITLE MENU';
+      document.getElementById('modalOverlay').classList.add('show');
+    }
+
+    function openHandoffModal(nextP) {
+      paused = true;
+      modalMode = 'handoff';
+      document.getElementById('modalTitle').textContent = nextP.name + "'S TURN!";
+      document.getElementById('modalSub').textContent = 'Pass the device to ' + nextP.name + ' — Stage ' + nextP.stage + ' (' + nextP.lives + ' lives left)';
+      renderModalScores();
+      document.getElementById('modalPrimaryBtn').textContent = 'READY — HOP!';
+      document.getElementById('modalSecondaryBtn').textContent = 'TITLE MENU';
+      document.getElementById('modalOverlay').classList.add('show');
+    }
+
+    function triggerGameOver() {
+      paused = true;
+      modalMode = 'gameover';
+      audio.stopBgm();
+      audio.playGameOver();
+
+      let title = 'GAME OVER';
+      let sub = 'Great hopping! Try to beat ' + fmtScore(hiScore) + '!';
+      if (players.length === 2) {
+        if (players[0].score > players[1].score) {
+          title = 'PLAYER 1 WINS!';
+          sub = 'What a match! Ready for a rematch?';
+        } else if (players[1].score > players[0].score) {
+          title = 'PLAYER 2 WINS!';
+          sub = 'What a match! Ready for a rematch?';
+        } else {
+          title = 'TIE GAME!';
+          sub = 'Dead heat! Hop back in for a tie-breaker!';
+        }
+      }
+
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalSub').textContent = sub;
+      renderModalScores();
+      document.getElementById('modalPrimaryBtn').textContent = 'PLAY AGAIN';
+      document.getElementById('modalSecondaryBtn').textContent = 'TITLE MENU';
+      document.getElementById('modalOverlay').classList.add('show');
+    }
+
+    function renderModalScores() {
+      const box = document.getElementById('modalScores');
+      box.innerHTML = '';
+      box.style.display = 'flex';
+      players.forEach((pl) => {
+        const div = document.createElement('div');
+        div.className = 'modal-score-pill' + (pl.id === 2 ? ' p2' : '');
+        div.innerHTML = `<div class="lbl">${pl.name} · STG ${pl.stage}</div><div class="num">${fmtScore(pl.score)}</div>`;
+        box.appendChild(div);
+      });
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('show');
+    }
+
+    document.getElementById('modalPrimaryBtn').addEventListener('click', () => {
+      audio.playButton();
+      if (modalMode === 'pause' || modalMode === 'handoff') {
+        paused = false;
+        modalMode = null;
+        closeModal();
+      } else if (modalMode === 'gameover') {
+        startNewGame();
+      }
+    });
+
+    document.getElementById('modalSecondaryBtn').addEventListener('click', () => {
+      audio.playButton();
+      returnToTitle();
+    });
+
+    // Android hardware back button & background pause hooks
+    window.handleAndroidBack = () => {
+      if (gameActive) {
+        if (modalMode === 'pause') {
+          paused = false;
+          modalMode = null;
+          closeModal();
+        } else if (modalMode === 'gameover') {
+          returnToTitle();
+        } else {
+          openPauseModal();
+        }
+        return true;
+      }
+      return false;
+    };
+
+    window.onAndroidPause = () => {
+      if (gameActive && !paused) {
+        openPauseModal();
+      }
+      if (audio.ctx && audio.ctx.state === 'running') {
+        audio.ctx.suspend().catch(() => {});
+      }
+    };
+
+    /* =========================================================================
+       15. CONTROLS: D-PAD (INSTANT POINTER + HOLD REPEAT), SWIPE & KEYBOARD
+       ========================================================================= */
+    let holdInterval = null;
+    let holdTimeout = null;
+
+    function stopHold() {
+      if (holdTimeout) { clearTimeout(holdTimeout); holdTimeout = null; }
+      if (holdInterval) { clearInterval(holdInterval); holdInterval = null; }
+      document.querySelectorAll('.dpad-btn.pressed').forEach((b) => b.classList.remove('pressed'));
+    }
+
+    document.querySelectorAll('.dpad-btn').forEach((btn) => {
+      const dir = btn.dataset.dir;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        audio.unlock();
+        stopHold();
+        btn.classList.add('pressed');
+        tryHop(dir);
+        holdTimeout = setTimeout(() => {
+          holdInterval = setInterval(() => tryHop(dir), 175);
+        }, 230);
+      });
+      btn.addEventListener('pointerup', stopHold);
+      btn.addEventListener('pointercancel', stopHold);
+      btn.addEventListener('pointerleave', stopHold);
+    });
+
+    // Swipe anywhere on the playfield canvas!
+    let swipeStart = null;
+    const stageWrap = document.getElementById('stageWrap');
+    stageWrap.addEventListener('pointerdown', (e) => {
+      audio.unlock();
+      swipeStart = { x: e.clientX, y: e.clientY, fired: false };
+    });
+    stageWrap.addEventListener('pointermove', (e) => {
+      if (!swipeStart || swipeStart.fired) return;
+      const dx = e.clientX - swipeStart.x;
+      const dy = e.clientY - swipeStart.y;
+      if (Math.hypot(dx, dy) >= 24) {
+        swipeStart.fired = true;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          tryHop(dx > 0 ? 'right' : 'left');
+        } else {
+          tryHop(dy > 0 ? 'down' : 'up');
+        }
+      }
+    });
+    stageWrap.addEventListener('pointerup', () => { swipeStart = null; });
+    stageWrap.addEventListener('pointercancel', () => { swipeStart = null; });
+
+    // Keyboard support (Arrow keys / WASD / Space / Escape)
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); tryHop('up'); }
+      else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); tryHop('down'); }
+      else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); tryHop('left'); }
+      else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); tryHop('right'); }
+      else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+        if (gameActive) {
+          if (paused && modalMode === 'pause') { paused = false; modalMode = null; closeModal(); }
+          else if (!paused) openPauseModal();
+        }
+      }
+    });
+
+    /* =========================================================================
+       16. SPLASH & HUD BUTTON WIRING
+       ========================================================================= */
+    document.querySelectorAll('#playersSeg .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        audio.unlock(); audio.playButton();
+        settings.players = parseInt(btn.dataset.players, 10);
+        document.querySelectorAll('#playersSeg .seg-btn').forEach((b) => b.classList.toggle('selected', b === btn));
+      });
+    });
+
+    document.querySelectorAll('#diffSeg .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        audio.unlock(); audio.playButton();
+        settings.diff = btn.dataset.diff;
+        document.querySelectorAll('#diffSeg .seg-btn').forEach((b) => b.classList.toggle('selected', b === btn));
+      });
+    });
+
+    function toggleSfx() {
+      audio.unlock();
+      settings.sfx = !settings.sfx;
+      syncAudioButtons();
+      if (settings.sfx) audio.playButton();
+    }
+
+    function toggleMusic() {
+      audio.unlock();
+      settings.music = !settings.music;
+      syncAudioButtons();
+      audio.playButton();
+    }
+
+    function swapPad() {
+      audio.unlock();
+      settings.dpadSide = settings.dpadSide === 'right' ? 'left' : 'right';
+      syncAudioButtons();
+      audio.playButton();
+      setTimeout(fitCanvasToStage, 30);
+    }
+
+    document.getElementById('splashSfxBtn').addEventListener('click', toggleSfx);
+    document.getElementById('splashMusicBtn').addEventListener('click', toggleMusic);
+    document.getElementById('splashPadBtn').addEventListener('click', swapPad);
+    document.getElementById('btnStartGame').addEventListener('click', startNewGame);
+
+    document.getElementById('btnHudSfx').addEventListener('click', toggleSfx);
+    document.getElementById('btnHudMusic').addEventListener('click', toggleMusic);
+    document.getElementById('btnHudSwap').addEventListener('click', swapPad);
+    document.getElementById('btnHudPause').addEventListener('click', () => {
+      audio.playButton();
+      openPauseModal();
+    });
+
+    /* =========================================================================
+       17. MAIN ANIMATION LOOP
+       ========================================================================= */
+    let lastTs = performance.now();
+
+    function frame(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      if (gameActive) {
+        if (!paused) updateGame(dt);
+        renderGame();
+      } else {
+        renderSplashPreview(dt);
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    syncAudioButtons();
+    document.getElementById('splashHiScore').textContent = fmtScore(hiScore);
+    loadAllSprites(() => {
+      fitCanvasToStage();
+    });
+    requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>
